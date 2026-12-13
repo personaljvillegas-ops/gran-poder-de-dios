@@ -1,0 +1,53 @@
+GRAN PODER DE DIOS - CONTROL DEL HATO
+Carpeta lista para publicar como app en la pantalla de inicio del celular o la tablet.
+
+CONTENIDO
+- index.html            la aplicación
+- manifest.webmanifest  nombre e ícono de la app
+- sw.js                 permite abrirla sin internet después de la primera vez
+- icon-192.png, icon-512.png, apple-touch-icon.png   íconos
+
+PASO 1: SUBIR LA CARPETA A UN SITIO WEB GRATIS (elige uno)
+
+Opción A: Netlify Drop (la más sencilla)
+1. Descomprime el zip en el computador.
+2. Entra a app.netlify.com/drop
+3. Arrastra la carpeta "gran-poder-de-dios" a la página.
+4. Te da una dirección que empieza con https://. Crea una cuenta gratis y reclama el sitio para que no se borre.
+
+Opción B: GitHub Pages
+1. Crea una cuenta en github.com y un repositorio público nuevo (por ejemplo "gran-poder").
+2. Toca "uploading an existing file" y arrastra los archivos de la carpeta (no el zip). Toca "Commit changes".
+3. En Settings > Pages, en "Source" elige "Deploy from a branch", rama "main", carpeta "/ (root)" y toca Save.
+4. En unos minutos la dirección queda como https://TU-USUARIO.github.io/gran-poder/
+
+La página no contiene datos de la finca, solo el programa. Los animales y trabajadores que registres se guardan en cada celular o tablet.
+
+PASO 2: AGREGARLA A LA PANTALLA DE INICIO
+Abre la dirección una vez con internet, para que se guarde en el aparato.
+- Android (Chrome): tres puntos arriba a la derecha > "Instalar app" o "Añadir a la pantalla de inicio".
+- iPhone y iPad (Safari): botón de compartir > "Añadir a pantalla de inicio".
+Después se abre desde su ícono, a pantalla completa y sin internet.
+
+PASO 3: PASAR LOS DATOS QUE YA TENGAS
+Los datos están ligados a la dirección de la página, así que la versión nueva empieza vacía.
+1. En la versión vieja (el archivo suelto) toca "Guardar respaldo".
+2. Mándate ese archivo por WhatsApp o correo.
+3. En la app nueva toca "Cargar respaldo" y elige ese archivo.
+
+NOVEDADES DE ESTA VERSIÓN
+- Animales: machos, hembras, lecheras, caballos y lotes de aves (con cantidad). Se pueden dar de baja con motivo (venta, muerte, traslado) sin perder el historial.
+- Leche: litros totales del día, con promedio de 7 días, total del mes y gráfica de 14 días.
+- Personal: fecha en que empezó, fecha de renuncia y días trabajados.
+- Sanidad: animales con herida o enfermedad, y cuáles ya se recuperaron.
+
+ACTUALIZAR UNA VERSIÓN YA PUBLICADA EN GITHUB
+1. Abre tu repositorio y toca "Add file" > "Upload files".
+2. Arrastra index.html y sw.js de esta carpeta. Reemplazan a los anteriores. Toca "Commit changes".
+3. Espera uno o dos minutos. En el celular o la tablet, abre la app con internet, ciérrala y ábrela otra vez: la primera vez puede mostrar todavía la versión anterior.
+Tus animales y trabajadores guardados no se pierden con la actualización. Guarda un respaldo antes, por si acaso. Si la app estaba abierta en dos ventanas o pestañas a la vez, ciérralas todas antes de abrir la nueva.
+
+CUIDADOS
+- No cambies la dirección de la página una vez que empieces a usarla: los datos se quedan con la dirección anterior.
+- Si borras los datos del navegador se pierde el hato. Guarda un respaldo de vez en cuando.
+- Si cambias index.html, abre sw.js y sube el número de VERSION (por ejemplo gran-poder-v2) para que los celulares reciban la actualización.

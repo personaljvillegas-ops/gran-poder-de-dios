@@ -1,0 +1,902 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gran Poder de Dios</title>
+<meta name="theme-color" content="#8e3123">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gran Poder">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+/* Estilo de finca: rojo granero con tablones, amarillo paja, verde pasto, café madera y crema. El número del animal se dibuja como arete amarillo. Cuatro secciones: Animales, Leche, Personal y Sanidad. Los datos viven en el dispositivo (IndexedDB) y se respaldan con exportar e importar. */
+:root{
+  color-scheme:light;
+  --bg:#f5eedd; --surface:#fffaf0; --ink:#3b2b1c; --muted:#76624b; --line:#e4d5b6; --accent:#4d7a35; --accent-ink:#ffffff;
+  --hero:#8e3123; --hero-ink:#fcf1dc; --hero-soft:#ecc9a3; --hay:#e0a82e;
+  --tag:#f1c232; --tag-ink:#3b2b1c;
+  --t-macho:#2f5f8a; --t-macho-bg:#dbe7f1;
+  --t-hembra:#a4522a; --t-hembra-bg:#f4dcc6;
+  --t-lechera:#4d7a35; --t-lechera-bg:#e1ecc8;
+  --t-caballo:#2c6b66; --t-caballo-bg:#d5ebe7;
+  --t-ave:#8a5f00; --t-ave-bg:#f8e5b8;
+  --t-trab:#6b4a2b; --t-trab-bg:#eddcc2;
+  --t-herida:#b0301b; --t-herida-bg:#f6d9d3;
+  --t-enf:#6a4a9a; --t-enf-bg:#e8dff3;
+  --warn:#b0301b; --shadow:0 1px 2px rgba(80,50,20,.10),0 4px 14px rgba(80,50,20,.07);
+  --f-display:"Rockwell","Roboto Slab","Rockwell Nova","Cambria","Georgia",serif;
+  --f-body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root{
+  color-scheme:dark;
+  --bg:#1c1610; --surface:#2a2017; --ink:#f3e8d2; --muted:#b9a68a; --line:#3d3022; --accent:#8fbf6a; --accent-ink:#17210f;
+  --hero:#6a2318; --hero-ink:#fcf1dc; --hero-soft:#e3b98f; --hay:#d9a032;
+  --tag:#e3b232; --tag-ink:#2a1f10;
+  --t-macho:#8fb9e0; --t-macho-bg:#1f2f40;
+  --t-hembra:#e8a47c; --t-hembra-bg:#43291a;
+  --t-lechera:#a8d27f; --t-lechera-bg:#26361a;
+  --t-caballo:#7fd0c7; --t-caballo-bg:#183733;
+  --t-ave:#ebc25e; --t-ave-bg:#3d3015;
+  --t-trab:#d9b88a; --t-trab-bg:#3a2c1b;
+  --t-herida:#f0a090; --t-herida-bg:#4a2320;
+  --t-enf:#c9b5ee; --t-enf-bg:#33284a;
+  --warn:#f0a07e; --shadow:0 1px 2px rgba(0,0,0,.4)}}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.45;
+  padding-top:max(16px,env(safe-area-inset-top,0px));padding-bottom:120px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.hero{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(0,0,0,.12)),repeating-linear-gradient(90deg,rgba(0,0,0,.11) 0 2px,transparent 2px 38px),var(--hero);color:var(--hero-ink);border-radius:16px;border-bottom:7px solid var(--hay);padding:20px 20px 18px;display:flex;justify-content:space-between;align-items:flex-end;gap:14px;position:relative;overflow:hidden;box-shadow:var(--shadow)}
+.hero::after{content:"";position:absolute;right:10px;top:6px;width:118px;height:94px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 80' fill='none' stroke='%23fcf1dc' stroke-opacity='.2' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M8 76V34L50 6l42 28v42z'/%3E%3Cpath d='M36 76V46h28v30M36 46l28 30M64 46L36 76'/%3E%3C/svg%3E") center/contain no-repeat;pointer-events:none}
+.hero>div:first-child,.total{position:relative;z-index:1}
+.hero>div:first-child{min-width:0}
+.hero small{display:block;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--hero-soft);font-weight:600;margin-bottom:6px}
+h1{font-family:var(--f-display);font-size:1.75rem;line-height:1.1;margin:0;font-weight:700;letter-spacing:.2px}
+.hero .sub{margin:4px 0 0;color:var(--hero-soft);font-size:.95rem;font-weight:500}
+.total{text-align:right}
+.total b{font-family:var(--f-display);font-size:3.4rem;line-height:.9;font-weight:700;display:block;font-variant-numeric:tabular-nums}
+.total span{font-size:.85rem;color:var(--hero-soft);font-weight:500}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--line);padding:5px;border-radius:14px}
+.seg button{appearance:none;border:0;border-radius:10px;min-height:58px;font:600 .74rem var(--f-body);background:transparent;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;position:relative}
+.seg button svg{width:22px;height:22px}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.seg .pt{position:absolute;top:5px;right:calc(50% - 22px);min-width:18px;height:18px;border-radius:99px;background:var(--warn);color:var(--bg);font-size:.68rem;font-weight:700;display:grid;place-items:center;padding:0 4px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px}
+.tile{appearance:none;border:2px solid transparent;border-radius:14px;padding:10px 12px;text-align:left;font:inherit;cursor:pointer;
+  background:var(--tbg);color:var(--tfg);display:flex;flex-direction:column;gap:6px;min-height:84px;box-shadow:var(--shadow)}
+.tile .ic{width:26px;height:26px;display:block}
+.tile .ic svg{width:100%;height:100%;display:block}
+.tile .nn{display:flex;align-items:baseline;gap:6px;justify-content:space-between}
+.tile b{font-family:var(--f-display);font-size:1.8rem;line-height:1;font-variant-numeric:tabular-nums}
+.tile span.l{font-size:.82rem;font-weight:600}
+.tile[aria-pressed="true"]{border-color:var(--tfg)}
+.tile.all{--tbg:var(--surface);--tfg:var(--ink);border-color:var(--line)}
+.tile.all[aria-pressed="true"]{border-color:var(--ink)}
+.s-macho{--tbg:var(--t-macho-bg);--tfg:var(--t-macho)}
+.s-hembra{--tbg:var(--t-hembra-bg);--tfg:var(--t-hembra)}
+.s-lechera{--tbg:var(--t-lechera-bg);--tfg:var(--t-lechera)}
+.s-caballo{--tbg:var(--t-caballo-bg);--tfg:var(--t-caballo)}
+.s-ave{--tbg:var(--t-ave-bg);--tfg:var(--t-ave)}
+.s-trab{--tbg:var(--t-trab-bg);--tfg:var(--t-trab)}
+.s-herida{--tbg:var(--t-herida-bg);--tfg:var(--t-herida)}
+.s-enfermedad{--tbg:var(--t-enf-bg);--tfg:var(--t-enf)}
+.buscar{position:relative}
+.buscar svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--muted);pointer-events:none}
+.buscar input{padding-left:44px;border-radius:12px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:11px 12px;width:100%;min-height:48px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.extra{display:flex;flex-direction:column;gap:14px}
+.extra:empty{display:none}
+.link{appearance:none;background:none;border:0;font:600 .92rem var(--f-body);color:var(--accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer;align-self:flex-start;padding:6px 0;min-height:40px}
+.gh{font-family:var(--f-display);font-size:1.05rem;margin:6px 0 -2px;font-weight:700}
+.list{display:flex;flex-direction:column;gap:10px}
+.item{display:flex;align-items:stretch;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.item.apagado{opacity:.78}
+.row{all:unset;box-sizing:border-box;cursor:pointer;flex:1;min-width:0;display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:10px 12px 10px 10px;min-height:84px;color:var(--ink);font-family:var(--f-body)}
+.row:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.del{appearance:none;border:0;border-left:1px solid var(--line);background:transparent;color:var(--muted);width:56px;flex:none;cursor:pointer;display:grid;place-items:center}
+.del svg{width:22px;height:22px}
+.del:hover,.del:focus-visible{color:var(--warn)}
+.thumb{width:64px;height:64px;border-radius:12px;background:var(--tbg);color:var(--tfg);display:grid;place-items:center;overflow:hidden;box-shadow:0 0 0 2px var(--tfg)}
+.thumb svg{width:30px;height:30px}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb.ini{font-family:var(--f-display);font-weight:700;font-size:1.4rem}
+.who{min-width:0}
+.who .num{display:inline-flex;align-items:center;gap:8px;background:var(--tag);color:var(--tag-ink);font-family:var(--f-display);font-weight:700;font-size:1.2rem;line-height:1;padding:7px 13px 7px 10px;border-radius:7px 15px 15px 7px;font-variant-numeric:tabular-nums;max-width:100%;overflow-wrap:anywhere;margin-bottom:5px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.14)}
+.who .num::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--surface);box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.4);flex:none}
+.who .num.nom{background:none;color:var(--ink);padding:0;border-radius:0;box-shadow:none;font-size:1.2rem;margin-bottom:2px}
+.who .num.nom::before{display:none}
+.who b{display:block;font-weight:500;color:var(--muted);overflow-wrap:anywhere;font-size:.95rem}
+.who small{display:block;color:var(--muted);font-size:.82rem;margin-top:2px}
+.who small.alerta{color:var(--warn);font-weight:600}
+.pill{background:var(--tbg);color:var(--tfg);font-size:.78rem;font-weight:600;padding:5px 11px;border-radius:99px;white-space:nowrap;display:inline-flex;gap:6px;align-items:center}
+.pill svg{width:14px;height:14px}
+@media (max-width:400px){.row{grid-template-columns:auto 1fr}.row .pill{grid-column:2;justify-self:start}}
+.empty,.note{color:var(--muted);padding:24px 16px;margin:0;text-align:center}
+.empty{border:1px dashed var(--line);border-radius:16px;background:var(--surface)}
+.note.err{color:var(--warn)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:380px){.stats{grid-template-columns:1fr 1fr}}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:var(--shadow);min-width:0}
+.stat small{display:block;color:var(--muted);font-size:.74rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.stat b{display:block;font-family:var(--f-display);font-size:1.2rem;line-height:1.15;margin-top:4px;font-variant-numeric:tabular-nums}
+.stat span{display:block;color:var(--muted);font-size:.8rem}
+.grafica{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 12px 10px;box-shadow:var(--shadow)}
+.grafica h2{font-family:var(--f-display);font-size:1rem;margin:0 0 10px}
+.bars{display:flex;align-items:flex-end;gap:4px;height:130px}
+.bc{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px}
+.bc .v{font-size:.6rem;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;height:12px}
+.bc .b{width:100%;max-width:26px;background:var(--accent);border-radius:5px 5px 2px 2px;min-height:3px}
+.bc .b.vacio{background:var(--line)}
+.bc .b.hoy{background:var(--hay)}
+.bc .d{font-size:.64rem;color:var(--muted)}
+.leche-item{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;flex:1;min-width:0;padding:12px 14px;min-height:64px;cursor:pointer;font-family:var(--f-body);color:var(--ink)}
+.leche-item .f{font-weight:600;overflow-wrap:anywhere}
+.leche-item .f small{display:block;color:var(--muted);font-weight:400;font-size:.82rem}
+.leche-item .l{font-family:var(--f-display);font-weight:700;font-size:1.35rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.leche-item:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.respaldo{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.respaldo h2{font-family:var(--f-display);font-size:1.05rem;margin:0}
+.respaldo p{margin:0;color:var(--muted);font-size:.9rem}
+.respaldo .acc{display:flex;gap:10px;flex-wrap:wrap}
+.respaldo .acc .btn{flex:1;min-width:140px}
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));
+  background:var(--accent);color:var(--accent-ink);border:0;border-radius:99px;padding:0 24px 0 18px;min-height:58px;font:600 1rem var(--f-body);cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.28);display:flex;align-items:center;gap:8px}
+.fab svg{width:22px;height:22px}
+.toast{position:fixed;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));max-width:520px;margin:0 auto;z-index:30;
+  background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.toast button{appearance:none;border:0;background:transparent;color:inherit;font:700 .95rem var(--f-body);text-decoration:underline;min-height:40px;padding:0 8px;cursor:pointer}
+.scrim{position:fixed;inset:0;background:rgba(10,20,14,.5);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92%;overflow:auto;border-radius:22px 22px 0 0;
+  padding:18px max(16px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px}
+.sheet::before{content:"";width:44px;height:5px;border-radius:99px;background:var(--line);align-self:center;margin-bottom:-4px}
+.sheet h2{font-family:var(--f-display);font-size:1.4rem;margin:0}
+.sheet p.txt{margin:0;color:var(--muted)}
+.campos{display:flex;flex-direction:column;gap:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:420px){.grid2{grid-template-columns:1fr}}
+label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:600;color:var(--muted);min-width:0}
+.tipos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tipos.dos{grid-template-columns:repeat(2,1fr)}
+.tipos.cuatro{grid-template-columns:repeat(2,1fr)}
+@media (min-width:480px){.tipos.cuatro{grid-template-columns:repeat(4,1fr)}}
+.chip{appearance:none;font:600 .95rem var(--f-body);border:2px solid transparent;border-radius:12px;padding:10px 6px;min-height:68px;cursor:pointer;background:var(--tbg);color:var(--tfg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.chip.bajo{min-height:50px;flex-direction:row;gap:8px;--tbg:var(--surface);--tfg:var(--ink);border-color:var(--line)}
+.chip.bajo[aria-pressed="true"]{border-color:var(--ink);background:var(--line)}
+.chip svg{width:24px;height:24px}
+.chip[aria-pressed="true"]{border-color:var(--tfg)}
+.foto{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.foto .prev{width:128px;height:128px;border-radius:14px;background:var(--surface);border:1px dashed var(--line);display:grid;place-items:center;color:var(--muted);font-size:.8rem;text-align:center;overflow:hidden;flex:none}
+.foto .prev img{width:100%;height:100%;object-fit:cover;display:block}
+.foto .botones{display:flex;flex-direction:column;gap:8px;min-width:0}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.btn{font:600 1rem var(--f-body);border-radius:12px;min-height:50px;padding:0 18px;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);flex:1}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.danger{color:var(--warn)}
+.btn.danger.sure{background:var(--warn);color:var(--bg);border-color:var(--warn);flex:1}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:no-preference){.tile,.chip,.btn,.fab,.row,.del,.seg button{transition:transform .08s}.tile:active,.chip:active,.btn:active,.fab:active,.row:active{transform:scale(.98)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <small id="fecha"></small>
+      <h1>Gran Poder de Dios</h1>
+      <p class="sub">Control de la finca</p>
+    </div>
+    <div class="total"><b id="total">0</b><span id="totalEt">animales</span></div>
+  </header>
+  <div class="seg" id="seg"></div>
+  <div class="tiles" id="tiles"></div>
+  <div class="buscar" id="busq">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <input id="buscar" type="search" placeholder="Buscar por número o nombre" autocomplete="off">
+  </div>
+  <div class="extra" id="extra"></div>
+  <div class="list" id="lista" aria-live="polite"></div>
+  <section class="respaldo">
+    <h2>Respaldo de la finca</h2>
+    <p id="estadoRespaldo"></p>
+    <div class="acc">
+      <button class="btn" id="exportar" type="button">Guardar respaldo</button>
+      <button class="btn" id="importar" type="button">Cargar respaldo</button>
+    </div>
+    <input id="archivo" type="file" accept=".json,application/json" hidden>
+    <p class="note err" id="msgRespaldo" hidden style="padding:0;text-align:left"></p>
+  </section>
+</div>
+<button class="fab" id="nuevo" type="button"></button>
+<div class="toast" id="toast" role="status" hidden></div>
+<div id="modal"></div>
+
+<script>
+(function(){
+  var SV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+  var ICON={
+    macho:SV+'<circle cx="10" cy="14" r="5.5"/><path d="M14 10l6-6M15 4h5v5"/></svg>',
+    hembra:SV+'<circle cx="12" cy="9" r="5.5"/><path d="M12 14.5V21M9 18h6"/></svg>',
+    lechera:SV+'<path d="M12 3C12 3 5.5 10.5 5.5 15a6.5 6.5 0 0 0 13 0C18.5 10.5 12 3 12 3z"/></svg>',
+    caballo:SV+'<path d="M7 21c-2-3-3-6-3-9a8 8 0 0 1 16 0c0 3-1 6-3 9h-3c1-2 2-5 2-9a4 4 0 0 0-8 0c0 4 1 7 2 9z"/></svg>',
+    ave:SV+'<circle cx="11" cy="12" r="6"/><path d="M17 10.5l4.5 1.5-4.5 1.5z"/><circle cx="9" cy="10.5" r=".7" fill="currentColor"/></svg>',
+    todos:SV+'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>',
+    paw:SV+'<circle cx="6.5" cy="10" r="2"/><circle cx="12" cy="6.5" r="2"/><circle cx="17.5" cy="10" r="2"/><path d="M12 12.5c-3 0-5 2-5 4.5s2 3.5 5 3.5 5-1 5-3.5-2-4.5-5-4.5z"/></svg>',
+    leche:SV+'<path d="M7 3h10l-1.2 18H8.2z"/><path d="M7.4 9h9.2"/></svg>',
+    personal:SV+'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>',
+    sanidad:SV+'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
+    herida:SV+'<path d="M12 3C12 3 5.5 10.5 5.5 15a6.5 6.5 0 0 0 13 0C18.5 10.5 12 3 12 3z"/><path d="M9.5 15h5"/></svg>',
+    enfermedad:SV+'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
+    papelera:SV+'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>',
+    mas:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'
+  };
+  var TIPOS=[
+    {k:'macho',t:'Macho',p:'Machos'},{k:'hembra',t:'Hembra',p:'Hembras'},{k:'lechera',t:'Lechera',p:'Lecheras'},
+    {k:'caballo',t:'Caballo',p:'Caballos'},{k:'ave',t:'Aves',p:'Aves'}
+  ];
+  var VISTAS=[{k:'animales',t:'Animales',i:'paw'},{k:'leche',t:'Leche',i:'leche'},{k:'personal',t:'Personal',i:'personal'},{k:'sanidad',t:'Sanidad',i:'sanidad'}];
+  var MOTIVOS=['Venta','Muerte','Traslado','Otro'];
+  var animales=[], trabajadores=[], leche=[], sanidad=[];
+  var filtro='todos', vista='animales', verBajas=false, limiteLeche=30, cargado=false, persistente=false;
+
+  function $(id){return document.getElementById(id)}
+  function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+  function icono(k){var s=el('span','ic');s.innerHTML=ICON[k]||'';return s}
+  function tipo(k){for(var i=0;i<TIPOS.length;i++)if(TIPOS[i].k===k)return TIPOS[i];return TIPOS[1]}
+  function nuevoId(){return 'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+  function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+  function hoy(){return iso(new Date())}
+  function aFecha(s){if(!/^\d{4}-\d{2}-\d{2}$/.test(s||''))return null;var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2])}
+  function bonita(s){var d=aFecha(s);return d?d.toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'}):''}
+  function corta(s){var d=aFecha(s);return d?d.toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short'}):''}
+  function fmtL(n){return Number(n).toLocaleString('es',{maximumFractionDigits:1})}
+  function dias(a,b){return Math.round((b-a)/86400000)}
+  function plural(n,u,us){return n+' '+(n===1?u:us)}
+  function fechaHoy(){var s=new Date().toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'});return s.charAt(0).toUpperCase()+s.slice(1)}
+  function duracion(a,b){
+    var m=(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth();if(b.getDate()<a.getDate())m--;
+    if(m<1)return '';
+    var y=Math.floor(m/12),r=m%12,p=[];
+    if(y)p.push(plural(y,'año','años'));if(r)p.push(plural(r,'mes','meses'));
+    return p.join(' y ');
+  }
+  function iniciales(n){var p=String(n).trim().split(/\s+/);return ((p[0]||'?').charAt(0)+(p.length>1?p[1].charAt(0):'')).toUpperCase()}
+  function esAve(a){return a.tipo==='ave'}
+  function etiqueta(a){return esAve(a)?(a.nombre||'Lote de aves'):'N.º '+a.numero+(a.nombre?' · '+a.nombre:'')}
+  function fotoEl(a){
+    var t=el('span','thumb s-'+a.tipo);
+    if(a.foto){var im=el('img');im.src=a.foto;im.alt='Foto de '+etiqueta(a);t.appendChild(im)}
+    else t.innerHTML=ICON[a.tipo]||ICON.hembra;
+    return t;
+  }
+  function activos(){return animales.filter(function(a){return !a.baja})}
+  function cabezas(a){return esAve(a)?(parseInt(a.cantidad,10)||0):1}
+  function casosActivos(){return sanidad.filter(function(c){return c.estado!=='recuperado'})}
+
+  /* ---- Almacenamiento: IndexedDB; si el navegador no lo permite, queda en memoria ---- */
+  var NOMBRES=['animales','trabajadores','leche','sanidad'];
+  var store={
+    db:null,mem:{animales:{},trabajadores:{},leche:{},sanidad:{}},
+    abrir:function(){
+      return new Promise(function(ok){
+        try{
+          var r=indexedDB.open('control-del-hato',3);
+          r.onupgradeneeded=function(){NOMBRES.forEach(function(n){if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n,{keyPath:'id'})})};
+          r.onsuccess=function(){
+            store.db=r.result;
+            store.db.onversionchange=function(){store.db.close();location.reload()};
+            avisoRespaldo('',false);ok(true);
+          };
+          r.onerror=function(){ok(false)};
+          r.onblocked=function(){avisoRespaldo('Hay otra copia de la app abierta. Ciérrala y vuelve a abrir esta para ver tus datos.',true)};
+        }catch(e){ok(false)}
+      });
+    },
+    todos:function(n){
+      return new Promise(function(ok){
+        if(!store.db){ok(Object.keys(store.mem[n]).map(function(k){return store.mem[n][k]}));return}
+        try{var q=store.db.transaction(n,'readonly').objectStore(n).getAll();
+          q.onsuccess=function(){ok(q.result||[])};q.onerror=function(){ok([])}}catch(e){ok([])}
+      });
+    },
+    guardar:function(n,a){
+      return new Promise(function(ok,fail){
+        if(!store.db){store.mem[n][a.id]=a;ok();return}
+        try{var tx=store.db.transaction(n,'readwrite');tx.objectStore(n).put(a);
+          tx.oncomplete=function(){ok()};tx.onerror=function(){fail()};tx.onabort=function(){fail()}}catch(e){fail()}
+      });
+    },
+    borrar:function(n,id){
+      return new Promise(function(ok,fail){
+        if(!store.db){delete store.mem[n][id];ok();return}
+        try{var tx=store.db.transaction(n,'readwrite');tx.objectStore(n).delete(id);
+          tx.oncomplete=function(){ok()};tx.onerror=function(){fail()};tx.onabort=function(){fail()}}catch(e){fail()}
+      });
+    }
+  };
+  function recargar(){
+    return Promise.all(NOMBRES.map(function(n){return store.todos(n)})).then(function(r){
+      animales=r[0];trabajadores=r[1];leche=r[2];sanidad=r[3];cargado=true;render();
+    });
+  }
+
+  /* ---- Aviso con deshacer, confirmación y hojas ---- */
+  var toastT;
+  function aviso(txt,deshacer){
+    var t=$('toast');t.textContent='';t.appendChild(el('span',null,txt));
+    if(deshacer){var b=el('button',null,'Deshacer');b.type='button';b.onclick=function(){t.hidden=true;deshacer()};t.appendChild(b)}
+    t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},9000);
+  }
+  function cerrar(){$('modal').textContent=''}
+  function hoja(){
+    var m=$('modal');m.textContent='';
+    var scrim=el('div','scrim');var sh=el('div','sheet');scrim.appendChild(sh);m.appendChild(scrim);
+    scrim.addEventListener('click',function(e){if(e.target===scrim)cerrar()});
+    return sh;
+  }
+  function msgEl(sh){var m=el('p','note err');m.hidden=true;m.style.cssText='padding:0;text-align:left';sh.appendChild(m);return m}
+  function mostrar(m,t){m.textContent=t;m.hidden=false}
+  function campo(texto,input){var l=el('label',null,texto);l.appendChild(input);return l}
+  function entrada(id,valor,extra){var i=el('input');i.id=id;i.value=valor==null?'':valor;i.autocomplete='off';if(extra)for(var k in extra)i.setAttribute(k,extra[k]);return i}
+  function pedirEliminar(nombreStore,obj,titulo,etiq){
+    var sh=hoja();
+    sh.appendChild(el('h2',null,titulo));
+    sh.appendChild(el('p','txt','Se borra de la lista para siempre. Si te equivocas, tendrás unos segundos para deshacerlo.'));
+    var msg=msgEl(sh);
+    var ac=el('div','actions');sh.appendChild(ac);
+    var si=el('button','btn danger sure','Sí, eliminar');si.type='button';ac.appendChild(si);
+    var no=el('button','btn','Cancelar');no.type='button';no.onclick=cerrar;ac.appendChild(no);
+    si.onclick=function(){
+      si.disabled=true;
+      store.borrar(nombreStore,obj.id).then(recargar).then(function(){
+        cerrar();aviso('Eliminado: '+etiq+'.',function(){store.guardar(nombreStore,obj).then(recargar)});
+      },function(){si.disabled=false;mostrar(msg,'No se pudo eliminar. Intenta de nuevo.')});
+    };
+  }
+  function itemConPapelera(principal,etiquetaAria,alEliminar,cls){
+    var w=el('div','item'+(cls?' '+cls:''));w.appendChild(principal);
+    var d=el('button','del');d.type='button';d.setAttribute('aria-label',etiquetaAria);d.innerHTML=ICON.papelera;d.onclick=alEliminar;w.appendChild(d);
+    return w;
+  }
+  function botonesBase(sh,guardarTxt){
+    var ac=el('div','actions');sh.appendChild(ac);
+    var gu=el('button','btn primary',guardarTxt||'Guardar');gu.type='button';ac.appendChild(gu);
+    var ca=el('button','btn','Cancelar');ca.type='button';ca.onclick=cerrar;ac.appendChild(ca);
+    return {ac:ac,gu:gu};
+  }
+  function guardarYCerrar(nombre,cuerpo,gu,msg){
+    gu.disabled=true;
+    store.guardar(nombre,cuerpo).then(function(){cerrar();return recargar()},function(){gu.disabled=false;mostrar(msg,'No se pudo guardar. Revisa que el teléfono tenga espacio libre.')});
+  }
+
+  /* ---- Pantalla general ---- */
+  function render(){
+    var seg=$('seg');seg.textContent='';
+    VISTAS.forEach(function(v){
+      var b=el('button');b.type='button';b.setAttribute('aria-pressed',vista===v.k);
+      b.innerHTML=ICON[v.i];b.appendChild(document.createTextNode(v.t));
+      if(v.k==='sanidad'&&casosActivos().length){b.appendChild(el('span','pt',casosActivos().length))}
+      b.onclick=function(){vista=v.k;$('buscar').value='';verBajas=false;render()};seg.appendChild(b);
+    });
+    var esAn=vista==='animales';
+    $('tiles').hidden=!esAn;$('busq').hidden=!esAn;
+    pintaHero();
+    $('extra').textContent='';$('lista').textContent='';
+    if(vista==='animales')renderAnimales();
+    else if(vista==='leche')renderLeche();
+    else if(vista==='personal')renderPersonal();
+    else renderSanidad();
+    var f=$('nuevo');f.innerHTML=ICON.mas;
+    var txt={animales:'Agregar animal',leche:'Anotar leche de hoy',personal:'Agregar trabajador',sanidad:'Anotar caso'}[vista];
+    if(vista==='leche'&&leche.some(function(r){return r.fecha===hoy()}))txt='Anotar leche de otro día';
+    f.appendChild(document.createTextNode(txt));
+  }
+  function pintaHero(){
+    var t,e;
+    if(vista==='animales'){t=activos().reduce(function(s,a){return s+cabezas(a)},0);e='animales'}
+    else if(vista==='leche'){var r=leche.filter(function(x){return x.fecha===hoy()})[0];t=r?fmtL(r.litros):'—';e=r?'litros hoy':'sin anotar hoy'}
+    else if(vista==='personal'){t=trabajadores.filter(function(w){return !w.salida}).length;e='activos'}
+    else{t=casosActivos().length;e='con problemas'}
+    $('total').textContent=t;$('totalEt').textContent=e;
+  }
+  function vacio(msg){$('lista').appendChild(el('p','empty note',msg))}
+
+  /* ---- ANIMALES ---- */
+  function renderAnimales(){
+    var act=activos(),cuenta={},total=0;
+    TIPOS.forEach(function(e){cuenta[e.k]=0});
+    act.forEach(function(a){if(cuenta[a.tipo]!=null)cuenta[a.tipo]+=cabezas(a);total+=cabezas(a)});
+    var tiles=$('tiles');tiles.textContent='';
+    var tile=function(clase,k,n,txt,fn){
+      var b=el('button','tile '+clase);b.type='button';b.setAttribute('aria-pressed',filtro===k&&!verBajas);
+      b.appendChild(icono(k));
+      var r=el('span','nn');r.appendChild(el('span','l',txt));r.appendChild(el('b',null,n));b.appendChild(r);
+      b.onclick=fn;tiles.appendChild(b);
+    };
+    tile('all','todos',total,'Todos',function(){filtro='todos';verBajas=false;render()});
+    TIPOS.forEach(function(e){
+      var n=cuenta[e.k];
+      tile('s-'+e.k,e.k,n,(n===1&&e.k!=='ave')?e.t:e.p,function(){filtro=filtro===e.k?'todos':e.k;verBajas=false;render()});
+    });
+    var nb=animales.length-act.length;
+    if(nb||verBajas){
+      var l=el('button','link',verBajas?'← Volver a los animales':'Ver dados de baja ('+nb+')');l.type='button';
+      l.onclick=function(){verBajas=!verBajas;render()};$('extra').appendChild(l);
+    }
+    renderListaAnimales();
+  }
+  function renderListaAnimales(){
+    var q=$('buscar').value.trim().toLowerCase();var box=$('lista');box.textContent='';
+    var base=animales.filter(function(a){return verBajas?!!a.baja:!a.baja});
+    var lista=base.filter(function(a){
+      if(!verBajas&&filtro!=='todos'&&a.tipo!==filtro)return false;
+      if(q&&(String(a.numero).toLowerCase().indexOf(q)<0&&String(a.nombre||'').toLowerCase().indexOf(q)<0))return false;
+      return true;
+    }).sort(function(a,b){
+      var x=esAve(a)?a.nombre:a.numero,y=esAve(b)?b.nombre:b.numero;
+      return String(x).localeCompare(String(y),'es',{numeric:true});
+    });
+    if(!lista.length){
+      var msg=!cargado?'Cargando…':verBajas?'No hay animales dados de baja.':animales.length&&base.length?'Ningún animal coincide con este filtro.':'Todavía no hay animales. Toca «Agregar animal» para registrar el primero.';
+      box.appendChild(el('p','empty note',msg));return;
+    }
+    var casos={};casosActivos().forEach(function(c){if(c.animalId)casos[c.animalId]=c});
+    lista.forEach(function(a){
+      var r=el('button','row');r.type='button';r.onclick=function(){abrir(a)};
+      r.appendChild(fotoEl(a));
+      var w=el('span','who');
+      w.appendChild(el('span','num'+(esAve(a)?'':''),esAve(a)?etiqueta(a):'N.º '+a.numero));
+      if(esAve(a))w.appendChild(el('b',null,plural(cabezas(a),'ave','aves')));
+      else if(a.nombre)w.appendChild(el('b',null,a.nombre));
+      if(a.baja)w.appendChild(el('small',null,a.baja.motivo+' · '+bonita(a.baja.fecha)));
+      else if(casos[a.id])w.appendChild(el('small','alerta',(casos[a.id].problema==='herida'?'Herida: ':'Enfermedad: ')+casos[a.id].descripcion));
+      else if(a.notas)w.appendChild(el('small',null,a.notas.length>48?a.notas.slice(0,48)+'…':a.notas));
+      r.appendChild(w);
+      var p=el('span','pill s-'+a.tipo);p.innerHTML=ICON[a.tipo]||'';p.appendChild(document.createTextNode(tipo(a.tipo).t));
+      r.appendChild(p);
+      box.appendChild(itemConPapelera(r,'Eliminar '+etiqueta(a),function(){pedirEliminar('animales',a,'¿Eliminar '+etiqueta(a)+'?',etiqueta(a))},a.baja?'apagado':''));
+    });
+  }
+
+  /* Reduce la foto a un JPEG pequeño para ahorrar espacio. */
+  function reducirFoto(file){
+    return new Promise(function(ok,fail){
+      var fr=new FileReader();
+      fr.onerror=function(){fail()};
+      fr.onload=function(){
+        var im=new Image();
+        im.onerror=function(){fail()};
+        im.onload=function(){
+          var max=420,s=Math.min(1,max/Math.max(im.width,im.height));
+          var c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+          c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+          ok(c.toDataURL('image/jpeg',0.72));
+        };
+        im.src=fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+
+  function abrir(v){
+    if(v&&v.baja){abrirBaja(v);return}
+    var nueva=!v;
+    var d=v?JSON.parse(JSON.stringify(v)):{id:null,numero:'',nombre:'',tipo:'hembra',cantidad:'',foto:'',notas:''};
+    var sh=hoja();
+    sh.appendChild(el('h2',null,nueva?'Agregar animal':esAve(d)?d.nombre:'Animal '+d.numero));
+    sh.appendChild(el('label',null,'Tipo'));
+    var cs=el('div','tipos');sh.appendChild(cs);
+    var cm=el('div','campos');sh.appendChild(cm);
+    function pintaTipos(){
+      cs.textContent='';
+      TIPOS.forEach(function(e){
+        var c=el('button','chip s-'+e.k);c.type='button';c.setAttribute('aria-pressed',d.tipo===e.k);
+        c.innerHTML=ICON[e.k];c.appendChild(document.createTextNode(e.k==='ave'?'Aves (lote)':e.t));
+        c.onclick=function(){d.tipo=e.k;pintaTipos();pintaCampos()};cs.appendChild(c);
+      });
+    }
+    function pintaCampos(){
+      cm.textContent='';
+      var g=el('div','grid2');
+      if(esAve(d)){
+        var n1=entrada('f-nombre',d.nombre);n1.placeholder='Pollos 1, Ponedoras…';n1.oninput=function(){d.nombre=n1.value};
+        var n2=entrada('f-cantidad',d.cantidad,{inputmode:'numeric'});n2.oninput=function(){d.cantidad=n2.value};
+        g.appendChild(campo('Nombre del lote',n1));g.appendChild(campo('Cantidad de aves',n2));
+      }else{
+        var a1=entrada('f-numero',d.numero);a1.oninput=function(){d.numero=a1.value};
+        var a2=entrada('f-nombre',d.nombre);a2.oninput=function(){d.nombre=a2.value};
+        g.appendChild(campo('Número o arete',a1));g.appendChild(campo('Nombre (opcional)',a2));
+      }
+      cm.appendChild(g);
+    }
+    pintaTipos();pintaCampos();
+
+    sh.appendChild(el('label',null,'Foto'));
+    var fb=el('div','foto');sh.appendChild(fb);
+    var prev=el('div','prev');fb.appendChild(prev);
+    var bt=el('div','botones');fb.appendChild(bt);
+    var inp=el('input');inp.type='file';inp.accept='image/*';inp.id='f-foto';inp.hidden=true;fb.appendChild(inp);
+    var bf=el('button','btn');bf.type='button';bt.appendChild(bf);
+    var bq=el('button','btn danger','Quitar foto');bq.type='button';bt.appendChild(bq);
+    var msg=msgEl(sh);
+    var gu;
+    function pintaFoto(){
+      prev.textContent='';
+      if(d.foto){var im=el('img');im.src=d.foto;im.alt='Foto';prev.appendChild(im)}else prev.textContent='Sin foto';
+      bf.textContent=d.foto?'Cambiar foto':'Tomar o elegir foto';
+      bq.hidden=!d.foto;
+    }
+    pintaFoto();
+    bf.onclick=function(){inp.click()};
+    bq.onclick=function(){d.foto='';pintaFoto()};
+    inp.onchange=function(){
+      var f=inp.files&&inp.files[0];if(!f)return;
+      msg.hidden=true;bf.disabled=true;if(gu)gu.disabled=true;prev.textContent='Preparando…';
+      reducirFoto(f).then(function(url){d.foto=url},function(){mostrar(msg,'No se pudo leer esa foto. Prueba con otra.')}).then(function(){
+        bf.disabled=false;if(gu)gu.disabled=false;pintaFoto();inp.value='';
+      });
+    };
+    var t=el('textarea');t.id='f-notas';t.rows=3;t.value=d.notas||'';t.oninput=function(){d.notas=t.value};
+    sh.insertBefore(campo('Notas',t),msg);
+    var b=botonesBase(sh);gu=b.gu;
+    if(!nueva){
+      var bb=el('button','btn','Dar de baja');bb.type='button';bb.onclick=function(){abrirDarBaja(v)};b.ac.appendChild(bb);
+      var bo=el('button','btn danger','Eliminar');bo.type='button';
+      bo.onclick=function(){pedirEliminar('animales',v,'¿Eliminar '+etiqueta(v)+'?',etiqueta(v))};b.ac.appendChild(bo);
+    }
+    gu.onclick=function(){
+      var nombre=String(d.nombre||'').trim(),numero=String(d.numero||'').trim(),cant=null;
+      if(esAve(d)){
+        if(!nombre){mostrar(msg,'Escribe el nombre del lote.');return}
+        cant=parseInt(d.cantidad,10);
+        if(!(cant>=1)){mostrar(msg,'Escribe cuántas aves hay en el lote.');return}
+        numero='';
+      }else{
+        if(!numero){mostrar(msg,'Escribe el número o arete del animal.');return}
+        var rep=animales.some(function(o){return !o.baja&&!esAve(o)&&o.id!==d.id&&String(o.numero).toLowerCase()===numero.toLowerCase()});
+        if(rep){mostrar(msg,'Ya existe un animal con el número '+numero+'.');return}
+      }
+      var cuerpo={id:d.id||nuevoId(),numero:numero,nombre:nombre,tipo:d.tipo,cantidad:cant,foto:d.foto||'',notas:d.notas||'',baja:null,actualizado:new Date().toISOString()};
+      guardarYCerrar('animales',cuerpo,gu,msg);
+    };
+    setTimeout(function(){if(nueva){var f=$('f-numero')||$('f-nombre');if(f)f.focus()}},50);
+  }
+
+  function abrirDarBaja(v){
+    var sh=hoja();
+    var d={motivo:'Venta',fecha:hoy(),nota:''};
+    sh.appendChild(el('h2',null,'Dar de baja: '+etiqueta(v)));
+    sh.appendChild(el('p','txt','Sale del conteo pero queda guardado con el motivo y la fecha. Si lo cargaste por error, mejor elimínalo.'));
+    sh.appendChild(el('label',null,'Motivo'));
+    var cs=el('div','tipos cuatro');sh.appendChild(cs);
+    function pinta(){cs.textContent='';MOTIVOS.forEach(function(m){var c=el('button','chip bajo',m);c.type='button';c.setAttribute('aria-pressed',d.motivo===m);c.onclick=function(){d.motivo=m;pinta()};cs.appendChild(c)})}
+    pinta();
+    var f=entrada('b-fecha',d.fecha);f.type='date';sh.appendChild(campo('Fecha',f));
+    var n=entrada('b-nota','');n.placeholder='Comprador, causa… (opcional)';sh.appendChild(campo('Nota',n));
+    var msg=msgEl(sh);
+    var b=botonesBase(sh,'Dar de baja');
+    b.gu.onclick=function(){
+      if(!aFecha(f.value)){mostrar(msg,'Elige la fecha.');return}
+      if(f.value>hoy()){mostrar(msg,'La fecha no puede ser futura.');return}
+      var nuevo=Object.assign({},v,{baja:{motivo:d.motivo,fecha:f.value,nota:n.value.trim()},actualizado:new Date().toISOString()});
+      b.gu.disabled=true;
+      store.guardar('animales',nuevo).then(recargar).then(function(){cerrar();aviso(etiqueta(v)+' dado de baja.',function(){store.guardar('animales',v).then(recargar)})},function(){b.gu.disabled=false;mostrar(msg,'No se pudo guardar. Intenta de nuevo.')});
+    };
+  }
+  function abrirBaja(v){
+    var sh=hoja();
+    sh.appendChild(el('h2',null,etiqueta(v)));
+    sh.appendChild(el('p','txt','Dado de baja el '+bonita(v.baja.fecha)+'. Motivo: '+v.baja.motivo+'.'+(v.baja.nota?' '+v.baja.nota:'')));
+    var msg=msgEl(sh);
+    var ac=el('div','actions');sh.appendChild(ac);
+    var re=el('button','btn primary','Volver al hato');re.type='button';ac.appendChild(re);
+    var ca=el('button','btn','Cerrar');ca.type='button';ca.onclick=cerrar;ac.appendChild(ca);
+    var bo=el('button','btn danger','Eliminar');bo.type='button';bo.onclick=function(){pedirEliminar('animales',v,'¿Eliminar '+etiqueta(v)+'?',etiqueta(v))};ac.appendChild(bo);
+    re.onclick=function(){
+      if(!esAve(v)){
+        var rep=animales.some(function(o){return !o.baja&&!esAve(o)&&o.id!==v.id&&String(o.numero).toLowerCase()===String(v.numero).toLowerCase()});
+        if(rep){mostrar(msg,'Ya hay otro animal activo con el número '+v.numero+'.');return}
+      }
+      re.disabled=true;
+      store.guardar('animales',Object.assign({},v,{baja:null,actualizado:new Date().toISOString()})).then(function(){cerrar();return recargar()},function(){re.disabled=false;mostrar(msg,'No se pudo guardar.')});
+    };
+  }
+
+  /* ---- LECHE: litros totales del día ---- */
+  function renderLeche(){
+    var mapa={};leche.forEach(function(r){mapa[r.fecha]=Number(r.litros)||0});
+    var h=new Date();h.setHours(0,0,0,0);
+    var dd=[];for(var i=13;i>=0;i--){var x=new Date(h);x.setDate(x.getDate()-i);dd.push({k:iso(x),n:x.getDate(),l:mapa[iso(x)]})}
+    var s7=0,n7=0;dd.slice(7).forEach(function(x){if(x.l!=null){s7+=x.l;n7++}});
+    var pref=hoy().slice(0,7),sm=0,nm=0;
+    leche.forEach(function(r){if(String(r.fecha).indexOf(pref)===0){sm+=Number(r.litros)||0;nm++}});
+    var ex=$('extra');
+    var st=el('div','stats');
+    function stat(t,v,s){var e=el('div','stat');e.appendChild(el('small',null,t));e.appendChild(el('b',null,v));e.appendChild(el('span',null,s));st.appendChild(e)}
+    var hl=mapa[hoy()];
+    stat('Hoy',hl!=null?fmtL(hl)+' L':'—',hl!=null?'anotado':'sin anotar');
+    stat('Últimos 7 días',n7?fmtL(s7/n7)+' L':'—',n7?'promedio por día':'sin datos');
+    stat('Este mes',fmtL(sm)+' L',plural(nm,'día anotado','días anotados'));
+    ex.appendChild(st);
+    var gr=el('div','grafica');gr.appendChild(el('h2',null,'Litros por día, últimos 14 días'));
+    var bars=el('div','bars');var max=1;dd.forEach(function(x){if(x.l>max)max=x.l});
+    dd.forEach(function(x){
+      var c=el('div','bc');c.appendChild(el('span','v',x.l!=null?fmtL(x.l):''));
+      var b=el('div','b'+(x.l==null?' vacio':'')+(x.k===hoy()?' hoy':''));b.style.height=x.l!=null?Math.max(3,Math.round(x.l/max*84))+'px':'3px';c.appendChild(b);
+      c.appendChild(el('span','d',x.n));bars.appendChild(c);
+    });
+    gr.appendChild(bars);ex.appendChild(gr);
+    var lista=leche.slice().sort(function(a,b){return a.fecha<b.fecha?1:-1});
+    var box=$('lista');
+    if(!lista.length){vacio(!cargado?'Cargando…':'Todavía no hay litros anotados. Toca «Anotar leche de hoy».');return}
+    lista.slice(0,limiteLeche).forEach(function(r){
+      var b=el('button','leche-item');b.type='button';b.onclick=function(){abrirLeche(r)};
+      var f=el('span','f',corta(r.fecha));if(r.nota)f.appendChild(el('small',null,r.nota));b.appendChild(f);
+      b.appendChild(el('span','l',fmtL(r.litros)+' L'));
+      box.appendChild(itemConPapelera(b,'Eliminar el registro del '+bonita(r.fecha),function(){pedirEliminar('leche',r,'¿Eliminar el registro del '+bonita(r.fecha)+'?',fmtL(r.litros)+' L del '+bonita(r.fecha))}));
+    });
+    if(lista.length>limiteLeche){var m=el('button','link','Mostrar más días');m.type='button';m.onclick=function(){limiteLeche+=30;render()};box.appendChild(m)}
+  }
+  /* Hoy si aún no tiene litros; si ya los tiene, el día reciente más cercano que falte. */
+  function fechaSugerida(){
+    var h=new Date();h.setHours(0,0,0,0);
+    for(var i=0;i<14;i++){var x=new Date(h);x.setDate(x.getDate()-i);var k=iso(x);if(!leche.some(function(r){return r.fecha===k}))return k}
+    return hoy();
+  }
+  function abrirLeche(r){
+    var existente=r||null;
+    var d=existente?JSON.parse(JSON.stringify(existente)):{id:null,fecha:fechaSugerida(),litros:'',nota:''};
+    var idOriginal=existente?existente.id:null;
+    var sh=hoja();
+    sh.appendChild(el('h2',null,existente?'Leche del '+bonita(d.fecha):'Leche del día'));
+    var f=entrada('l-fecha',d.fecha);f.type='date';sh.appendChild(campo('Fecha',f));
+    var l=entrada('l-litros',d.litros===''?'':String(d.litros).replace('.',','),{inputmode:'decimal'});l.placeholder='Litros sacados en el día';sh.appendChild(campo('Litros del día (total)',l));
+    var aviso1=el('p','txt');sh.appendChild(aviso1);
+    function pintaAviso(){
+      var o=leche.filter(function(x){return x.fecha===f.value&&x.id!==idOriginal})[0];
+      aviso1.textContent=o?'Ese día ya tiene '+fmtL(o.litros)+' L anotados. Si guardas, se reemplaza.':'';aviso1.hidden=!o;
+    }
+    f.onchange=pintaAviso;f.oninput=pintaAviso;pintaAviso();
+    var n=entrada('l-nota',d.nota||'');n.placeholder='Opcional';sh.appendChild(campo('Nota',n));
+    var msg=msgEl(sh);
+    var b=botonesBase(sh);
+    if(existente){var bo=el('button','btn danger','Eliminar');bo.type='button';bo.onclick=function(){pedirEliminar('leche',existente,'¿Eliminar el registro del '+bonita(existente.fecha)+'?',fmtL(existente.litros)+' L del '+bonita(existente.fecha))};b.ac.appendChild(bo)}
+    b.gu.onclick=function(){
+      if(!aFecha(f.value)){mostrar(msg,'Elige la fecha.');return}
+      if(f.value>hoy()){mostrar(msg,'La fecha no puede ser futura.');return}
+      var lit=parseFloat(String(l.value).trim().replace(',','.'));
+      if(!(lit>=0)||!isFinite(lit)){mostrar(msg,'Escribe los litros, por ejemplo 245 o 245,5.');return}
+      var cuerpo={id:f.value,fecha:f.value,litros:Math.round(lit*100)/100,nota:n.value.trim(),actualizado:new Date().toISOString()};
+      b.gu.disabled=true;
+      store.guardar('leche',cuerpo).then(function(){return idOriginal&&idOriginal!==cuerpo.id?store.borrar('leche',idOriginal):null}).then(function(){cerrar();return recargar()},function(){b.gu.disabled=false;mostrar(msg,'No se pudo guardar. Intenta de nuevo.')});
+    };
+    setTimeout(function(){l.focus()},50);
+  }
+
+  /* ---- PERSONAL: ingreso y renuncia, con días trabajados ---- */
+  function diasTrab(t){
+    var a=aFecha(t.ingreso);if(!a)return 0;
+    var b=t.salida?aFecha(t.salida):new Date();b.setHours(0,0,0,0);
+    return Math.max(0,dias(a,b));
+  }
+  function textoDias(t){
+    var n=diasTrab(t);
+    if(t.salida)return 'Trabajó '+plural(n,'día','días');
+    return n===0?'Ingresó hoy':plural(n,'día','días');
+  }
+  function renderPersonal(){
+    var box=$('lista');
+    if(!trabajadores.length){vacio(!cargado?'Cargando…':'Todavía no hay trabajadores. Toca «Agregar trabajador» para registrar el primero.');return}
+    var act=trabajadores.filter(function(t){return !t.salida}).sort(function(a,b){return String(a.nombre).localeCompare(String(b.nombre),'es')});
+    var ex=trabajadores.filter(function(t){return t.salida}).sort(function(a,b){return a.salida<b.salida?1:-1});
+    function fila(t){
+      var r=el('button','row');r.type='button';r.onclick=function(){abrirTrabajador(t)};
+      r.appendChild(el('span','thumb ini s-trab',iniciales(t.nombre)));
+      var w=el('span','who');w.appendChild(el('span','num nom',t.nombre));
+      if(t.cargo)w.appendChild(el('b',null,t.cargo));
+      w.appendChild(el('small',null,'Entró el '+bonita(t.ingreso)));
+      if(t.salida)w.appendChild(el('small',null,'Renunció el '+bonita(t.salida)));
+      else{var du=duracion(aFecha(t.ingreso),new Date());if(du)w.appendChild(el('small',null,'Aprox. '+du))}
+      r.appendChild(w);
+      r.appendChild(el('span','pill s-trab',textoDias(t)));
+      box.appendChild(itemConPapelera(r,'Eliminar a '+t.nombre,function(){pedirEliminar('trabajadores',t,'¿Eliminar a '+t.nombre+'?',t.nombre)},t.salida?'apagado':''));
+    }
+    if(act.length){box.appendChild(el('h2','gh','Trabajando ahora ('+act.length+')'));act.forEach(fila)}
+    if(ex.length){box.appendChild(el('h2','gh','Ya no trabajan ('+ex.length+')'));ex.forEach(fila)}
+  }
+  function abrirTrabajador(v){
+    var nueva=!v;
+    var d=v?JSON.parse(JSON.stringify(v)):{id:null,nombre:'',cargo:'',ingreso:hoy(),salida:'',notas:''};
+    var sh=hoja();
+    sh.appendChild(el('h2',null,nueva?'Agregar trabajador':d.nombre));
+    var n=entrada('t-nombre',d.nombre);sh.appendChild(campo('Nombre completo',n));
+    var c=entrada('t-cargo',d.cargo||'');c.placeholder='Ordeñador, vaquero…';sh.appendChild(campo('Cargo (opcional)',c));
+    var g=el('div','grid2');
+    var f=entrada('t-ingreso',d.ingreso||'');f.type='date';g.appendChild(campo('Fecha en que empezó',f));
+    var s=entrada('t-salida',d.salida||'');s.type='date';g.appendChild(campo('Fecha en que renunció',s));
+    sh.appendChild(g);
+    var est=el('p','txt');sh.appendChild(est);
+    function pinta(){
+      if(!aFecha(f.value)){est.textContent='';return}
+      est.textContent=textoDias({ingreso:f.value,salida:s.value||''}).replace('Ingresó hoy','Ingresa hoy')+(s.value?' en la finca.':' trabajando.');
+      if(!s.value&&f.value<=hoy()){var n0=diasTrab({ingreso:f.value});if(n0>0)est.textContent='Lleva '+plural(n0,'día','días')+' trabajando.'}
+    }
+    f.onchange=pinta;f.oninput=pinta;s.onchange=pinta;s.oninput=pinta;pinta();
+    var q=el('button','link','Quitar fecha de renuncia');q.type='button';q.onclick=function(){s.value='';pinta()};sh.appendChild(q);
+    var t=el('textarea');t.id='t-notas';t.rows=3;t.value=d.notas||'';sh.appendChild(campo('Notas',t));
+    var msg=msgEl(sh);
+    var b=botonesBase(sh);
+    if(!nueva){var bo=el('button','btn danger','Eliminar');bo.type='button';bo.onclick=function(){pedirEliminar('trabajadores',v,'¿Eliminar a '+v.nombre+'?',v.nombre)};b.ac.appendChild(bo)}
+    b.gu.onclick=function(){
+      var nombre=n.value.trim();
+      if(!nombre){mostrar(msg,'Escribe el nombre del trabajador.');n.focus();return}
+      if(!aFecha(f.value)){mostrar(msg,'Elige la fecha en que empezó a trabajar.');return}
+      if(f.value>hoy()){mostrar(msg,'La fecha de inicio no puede ser futura.');return}
+      if(s.value){
+        if(!aFecha(s.value)){mostrar(msg,'La fecha de renuncia no es válida.');return}
+        if(s.value<f.value){mostrar(msg,'La renuncia no puede ser antes de la fecha en que empezó.');return}
+        if(s.value>hoy()){mostrar(msg,'La fecha de renuncia no puede ser futura.');return}
+      }
+      guardarYCerrar('trabajadores',{id:d.id||nuevoId(),nombre:nombre,cargo:c.value.trim(),ingreso:f.value,salida:s.value||'',notas:t.value,actualizado:new Date().toISOString()},b.gu,msg);
+    };
+    setTimeout(function(){if(nueva)n.focus()},50);
+  }
+
+  /* ---- SANIDAD: animales con herida o enfermedad ---- */
+  function animalPorId(id){return animales.filter(function(a){return a.id===id})[0]}
+  function renderSanidad(){
+    var box=$('lista');
+    if(!sanidad.length){vacio(!cargado?'Cargando…':'No hay casos anotados. Toca «Anotar caso» cuando un animal tenga una herida o una enfermedad.');return}
+    var hoyD=new Date();hoyD.setHours(0,0,0,0);
+    var act=sanidad.filter(function(c){return c.estado!=='recuperado'}).sort(function(a,b){return a.inicio<b.inicio?-1:1});
+    var rec=sanidad.filter(function(c){return c.estado==='recuperado'}).sort(function(a,b){return (a.resuelto||'')<(b.resuelto||'')?1:-1});
+    function fila(c){
+      var a=animalPorId(c.animalId);
+      var r=el('button','row');r.type='button';r.onclick=function(){abrirCaso(c)};
+      if(a)r.appendChild(fotoEl(a));else{var th=el('span','thumb s-'+c.problema);th.innerHTML=ICON[c.problema]||'';r.appendChild(th)}
+      var w=el('span','who');w.appendChild(el('span','num',a?(esAve(a)?etiqueta(a):'N.º '+a.numero):(c.etiqueta||'Animal')));
+      w.appendChild(el('b',null,c.descripcion));
+      var ini=aFecha(c.inicio);
+      if(c.estado==='recuperado')w.appendChild(el('small',null,'Recuperado el '+bonita(c.resuelto)));
+      else if(ini){var n=Math.max(0,dias(ini,hoyD));w.appendChild(el('small',null,'Desde el '+bonita(c.inicio)+' · '+(n===0?'hoy':plural(n,'día','días'))))}
+      r.appendChild(w);
+      var p=el('span','pill s-'+c.problema);p.innerHTML=ICON[c.problema]||'';p.appendChild(document.createTextNode(c.problema==='herida'?'Herida':'Enfermedad'));r.appendChild(p);
+      box.appendChild(itemConPapelera(r,'Eliminar caso',function(){pedirEliminar('sanidad',c,'¿Eliminar este caso?',(c.etiqueta||'caso')+': '+c.descripcion)},c.estado==='recuperado'?'apagado':''));
+    }
+    if(act.length){box.appendChild(el('h2','gh','Con problemas ahora ('+act.length+')'));act.forEach(fila)}
+    if(rec.length){box.appendChild(el('h2','gh','Recuperados ('+rec.length+')'));rec.forEach(fila)}
+  }
+  function abrirCaso(v){
+    var nueva=!v;
+    var disponibles=activos().slice().sort(function(a,b){
+      var x=esAve(a)?a.nombre:a.numero,y=esAve(b)?b.nombre:b.numero;return String(x).localeCompare(String(y),'es',{numeric:true});
+    });
+    if(nueva&&!disponibles.length){
+      var s0=hoja();s0.appendChild(el('h2',null,'Anotar caso'));
+      s0.appendChild(el('p','txt','Primero registra al animal en la sección Animales y luego anota aquí su herida o enfermedad.'));
+      var c0=el('button','btn primary','Entendido');c0.type='button';c0.onclick=cerrar;s0.appendChild(c0);return;
+    }
+    var d=v?JSON.parse(JSON.stringify(v)):{id:null,animalId:disponibles[0].id,etiqueta:'',problema:'herida',descripcion:'',inicio:hoy(),estado:'activo',resuelto:'',notas:''};
+    var sh=hoja();
+    sh.appendChild(el('h2',null,nueva?'Anotar caso':'Caso de sanidad'));
+    var sel=el('select');sel.id='c-animal';
+    var hay=false;
+    disponibles.forEach(function(a){var o=el('option',null,etiqueta(a));o.value=a.id;if(a.id===d.animalId){o.selected=true;hay=true}sel.appendChild(o)});
+    if(!hay&&d.animalId){var o2=el('option',null,(d.etiqueta||'Animal')+' (ya no está en el hato)');o2.value=d.animalId;o2.selected=true;sel.insertBefore(o2,sel.firstChild)}
+    sh.appendChild(campo('Animal',sel));
+    sh.appendChild(el('label',null,'¿Qué tiene?'));
+    var cs=el('div','tipos dos');sh.appendChild(cs);
+    function pintaT(){cs.textContent='';[['herida','Herida'],['enfermedad','Enfermedad']].forEach(function(p){
+      var c=el('button','chip s-'+p[0]);c.type='button';c.setAttribute('aria-pressed',d.problema===p[0]);c.innerHTML=ICON[p[0]];c.appendChild(document.createTextNode(p[1]));
+      c.onclick=function(){d.problema=p[0];pintaT()};cs.appendChild(c)})}
+    pintaT();
+    var de=entrada('c-desc',d.descripcion);de.placeholder='Cojera, herida en la pata, fiebre…';sh.appendChild(campo('Descripción',de));
+    var fi=entrada('c-inicio',d.inicio);fi.type='date';sh.appendChild(campo('Desde cuándo',fi));
+    var fr=null;
+    if(d.estado==='recuperado'){fr=entrada('c-resuelto',d.resuelto||hoy());fr.type='date';sh.appendChild(campo('Fecha de recuperación',fr))}
+    var t=el('textarea');t.id='c-notas';t.rows=3;t.value=d.notas||'';sh.appendChild(campo('Notas (tratamiento, observaciones)',t));
+    var msg=msgEl(sh);
+    var b=botonesBase(sh);
+    function armar(estado){
+      var desc=de.value.trim();
+      if(!desc){mostrar(msg,'Escribe qué tiene el animal.');return null}
+      if(!aFecha(fi.value)){mostrar(msg,'Elige desde cuándo.');return null}
+      if(fi.value>hoy()){mostrar(msg,'La fecha no puede ser futura.');return null}
+      var a=animalPorId(sel.value);
+      var res=estado==='recuperado'?((fr&&fr.value)||hoy()):'';
+      if(res&&res<fi.value){mostrar(msg,'La recuperación no puede ser antes de que empezara.');return null}
+      return {id:d.id||nuevoId(),animalId:sel.value,etiqueta:a?etiqueta(a):(d.etiqueta||''),problema:d.problema,descripcion:desc,inicio:fi.value,estado:estado,resuelto:res,notas:t.value,actualizado:new Date().toISOString()};
+    }
+    b.gu.onclick=function(){var c=armar(d.estado==='recuperado'?'recuperado':'activo');if(c)guardarYCerrar('sanidad',c,b.gu,msg)};
+    if(!nueva){
+      if(d.estado==='recuperado'){
+        var br=el('button','btn','Volver a activo');br.type='button';br.onclick=function(){var c=armar('activo');if(c)guardarYCerrar('sanidad',c,b.gu,msg)};b.ac.appendChild(br);
+      }else{
+        var bm=el('button','btn','Marcar recuperado');bm.type='button';bm.onclick=function(){var c=armar('recuperado');if(c)guardarYCerrar('sanidad',c,b.gu,msg)};b.ac.appendChild(bm);
+      }
+      var bo=el('button','btn danger','Eliminar');bo.type='button';bo.onclick=function(){pedirEliminar('sanidad',v,'¿Eliminar este caso?',(v.etiqueta||'caso')+': '+v.descripcion)};b.ac.appendChild(bo);
+    }
+    setTimeout(function(){if(nueva)de.focus()},50);
+  }
+
+  /* ---- Respaldo ---- */
+  function ultimoRespaldo(){try{return localStorage.getItem('hato-ultimo-respaldo')||''}catch(e){return ''}}
+  function marcaRespaldo(){try{localStorage.setItem('hato-ultimo-respaldo',new Date().toISOString())}catch(e){}}
+  function pintaEstado(){
+    var u=ultimoRespaldo(),t=persistente?'Los animales, la leche, el personal y la sanidad se guardan en este dispositivo. ':'Este navegador no permite guardar: lo que registres se pierde al cerrar la página. ';
+    t+=u?'Último respaldo: '+new Date(u).toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'})+'.':'Aún no has guardado un respaldo.';
+    $('estadoRespaldo').textContent=t+' Guarda un respaldo de vez en cuando y envíatelo por WhatsApp o correo.';
+  }
+  function avisoRespaldo(txt,error){var m=$('msgRespaldo');m.textContent=txt;m.hidden=!txt;m.style.color=error?'':'var(--muted)'}
+  $('exportar').onclick=function(){
+    if(!animales.length&&!trabajadores.length&&!leche.length&&!sanidad.length){avisoRespaldo('Todavía no hay nada para respaldar.',true);return}
+    var nom='gran-poder-de-dios-'+hoy()+'.json';
+    var blob=new Blob([JSON.stringify({app:'control-del-hato',version:3,finca:'Gran Poder de Dios',animales:animales,trabajadores:trabajadores,leche:leche,sanidad:sanidad})],{type:'application/json'});
+    var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;a.download=nom;document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(url);a.remove()},2000);
+    marcaRespaldo();pintaEstado();avisoRespaldo('Respaldo guardado como '+nom+'. Búscalo en las descargas del teléfono.',false);
+  };
+  $('importar').onclick=function(){$('archivo').click()};
+  function txt(x){return x==null?'':String(x)}
+  function fechaOk(x,defecto){return aFecha(x)?x:(defecto||'')}
+  $('archivo').onchange=function(){
+    var f=this.files&&this.files[0];if(!f)return;var inp=this;
+    var fr=new FileReader();
+    fr.onerror=function(){avisoRespaldo('No se pudo leer el archivo.',true)};
+    fr.onload=function(){
+      var datos;try{datos=JSON.parse(fr.result)}catch(e){avisoRespaldo('Ese archivo no es un respaldo de la finca.',true);return}
+      function arr(k){return datos&&Array.isArray(datos[k])?datos[k]:null}
+      var la=arr('animales'),lt=arr('trabajadores'),ll=arr('leche'),ls=arr('sanidad');
+      if(!la&&!lt&&!ll&&!ls){avisoRespaldo('Ese archivo no es un respaldo de la finca.',true);return}
+      var tiposOk=TIPOS.map(function(t){return t.k});
+      var an=(la||[]).filter(function(a){return a&&typeof a==='object'&&((a.tipo==='ave'&&txt(a.nombre).trim())||txt(a.numero).trim())}).map(function(a){
+        var ave=a.tipo==='ave';
+        var baja=a.baja&&typeof a.baja==='object'?{motivo:txt(a.baja.motivo)||'Otro',fecha:fechaOk(a.baja.fecha,hoy()),nota:txt(a.baja.nota)}:null;
+        return {id:typeof a.id==='string'&&a.id?a.id:nuevoId(),numero:ave?'':txt(a.numero),nombre:txt(a.nombre),tipo:tiposOk.indexOf(a.tipo)>=0?a.tipo:'hembra',cantidad:ave?(parseInt(a.cantidad,10)||1):null,foto:typeof a.foto==='string'&&a.foto.indexOf('data:image/')===0?a.foto:'',notas:txt(a.notas),baja:baja,actualizado:txt(a.actualizado)};
+      });
+      var tr=(lt||[]).filter(function(t){return t&&typeof t==='object'&&txt(t.nombre).trim()}).map(function(t){
+        return {id:typeof t.id==='string'&&t.id?t.id:nuevoId(),nombre:txt(t.nombre),cargo:txt(t.cargo),ingreso:fechaOk(t.ingreso,hoy()),salida:fechaOk(t.salida,''),notas:txt(t.notas),actualizado:txt(t.actualizado)};
+      });
+      var le=(ll||[]).filter(function(r){return r&&aFecha(r.fecha)&&isFinite(parseFloat(r.litros))&&parseFloat(r.litros)>=0}).map(function(r){
+        return {id:r.fecha,fecha:r.fecha,litros:parseFloat(r.litros),nota:txt(r.nota),actualizado:txt(r.actualizado)};
+      });
+      var sa=(ls||[]).filter(function(c){return c&&typeof c==='object'&&txt(c.descripcion).trim()}).map(function(c){
+        return {id:typeof c.id==='string'&&c.id?c.id:nuevoId(),animalId:txt(c.animalId),etiqueta:txt(c.etiqueta),problema:c.problema==='enfermedad'?'enfermedad':'herida',descripcion:txt(c.descripcion),inicio:fechaOk(c.inicio,hoy()),estado:c.estado==='recuperado'?'recuperado':'activo',resuelto:fechaOk(c.resuelto,''),notas:txt(c.notas),actualizado:txt(c.actualizado)};
+      });
+      var p=Promise.resolve();
+      an.forEach(function(x){p=p.then(function(){return store.guardar('animales',x)})});
+      tr.forEach(function(x){p=p.then(function(){return store.guardar('trabajadores',x)})});
+      le.forEach(function(x){p=p.then(function(){return store.guardar('leche',x)})});
+      sa.forEach(function(x){p=p.then(function(){return store.guardar('sanidad',x)})});
+      p.then(recargar).then(function(){avisoRespaldo('Se cargaron '+plural(an.length,'animal','animales')+', '+plural(le.length,'día de leche','días de leche')+', '+plural(tr.length,'trabajador','trabajadores')+' y '+plural(sa.length,'caso de sanidad','casos de sanidad')+'.',false)},function(){avisoRespaldo('No se pudo guardar todo el respaldo. Revisa el espacio libre.',true)});
+    };
+    fr.readAsText(f);inp.value='';
+  };
+
+  $('fecha').textContent=fechaHoy();
+  $('nuevo').onclick=function(){
+    if(vista==='animales')abrir(null);else if(vista==='leche')abrirLeche(null);else if(vista==='personal')abrirTrabajador(null);else abrirCaso(null);
+  };
+  $('buscar').oninput=renderListaAnimales;
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')cerrar()});
+  render();
+  store.abrir().then(function(ok){
+    persistente=ok;pintaEstado();
+    try{if(ok&&navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+    return recargar();
+  });
+})();
+</script>
+<script>
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+  window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+}
+</script>
+</body>
+</html>

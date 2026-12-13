@@ -1,0 +1,16 @@
+{
+  "name": "Gran Poder de Dios",
+  "short_name": "Gran Poder",
+  "description": "Control del hato y de los trabajadores de la finca Gran Poder de Dios",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5eedd",
+  "theme_color": "#8e3123",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
