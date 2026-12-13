@@ -36,6 +36,9 @@ Los datos están ligados a la dirección de la página, así que la versión nue
 3. En la app nueva toca "Cargar respaldo" y elige ese archivo.
 
 NOVEDADES DE ESTA VERSIÓN
+- Nuevo diseño: barra azul marino con el logo, fondo verde salvia, tarjetas blancas y pestañas redondeadas.
+- Nueva pestaña Resumen: cifras del día, accesos rápidos y actividad reciente.
+- El respaldo ahora está en el botón "Respaldo" de arriba a la derecha.
 - Animales: machos, hembras, lecheras, caballos y lotes de aves (con cantidad). Se pueden dar de baja con motivo (venta, muerte, traslado) sin perder el historial.
 - Leche: litros totales del día, con promedio de 7 días, total del mes y gráfica de 14 días.
 - Personal: fecha en que empezó, fecha de renuncia y días trabajados.
@@ -43,7 +46,7 @@ NOVEDADES DE ESTA VERSIÓN
 
 ACTUALIZAR UNA VERSIÓN YA PUBLICADA EN GITHUB
 1. Abre tu repositorio y toca "Add file" > "Upload files".
-2. Arrastra index.html y sw.js de esta carpeta. Reemplazan a los anteriores. Toca "Commit changes".
+2. Arrastra index.html, sw.js y manifest.webmanifest de esta carpeta. Reemplazan a los anteriores. Toca "Commit changes".
 3. Espera uno o dos minutos. En el celular o la tablet, abre la app con internet, ciérrala y ábrela otra vez: la primera vez puede mostrar todavía la versión anterior.
 Tus animales y trabajadores guardados no se pierden con la actualización. Guarda un respaldo antes, por si acaso. Si la app estaba abierta en dos ventanas o pestañas a la vez, ciérralas todas antes de abrir la nueva.
 
