@@ -1,5 +1,5 @@
 /* Guarda la app en el teléfono para que abra sin internet. Si cambias index.html, sube el número de VERSION. */
-var VERSION='gran-poder-v6';
+var VERSION='gran-poder-v7';
 var ARCHIVOS=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(VERSION).then(function(c){return c.addAll(ARCHIVOS)}).then(function(){return self.skipWaiting()}));
