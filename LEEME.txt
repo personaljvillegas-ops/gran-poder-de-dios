@@ -36,13 +36,19 @@ Los datos están ligados a la dirección de la página, así que la versión nue
 3. En la app nueva toca "Cargar respaldo" y elige ese archivo.
 
 NOVEDADES DE ESTA VERSIÓN
-- Nuevo diseño: barra azul marino con el logo, fondo verde salvia, tarjetas blancas y pestañas redondeadas.
-- Nueva pestaña Resumen: cifras del día, accesos rápidos y actividad reciente.
-- El respaldo ahora está en el botón "Respaldo" de arriba a la derecha.
-- Animales: machos, hembras, lecheras, caballos y lotes de aves (con cantidad). Se pueden dar de baja con motivo (venta, muerte, traslado) sin perder el historial.
-- Leche: litros totales del día, con promedio de 7 días, total del mes y gráfica de 14 días.
+- Ícono nuevo "miFinca" con la silueta de un caballo y una vaca. Para verlo, quita el ícono viejo de la pantalla principal y vuelve a agregar la app desde Chrome. Sube también los tres archivos .png.
+- Animales: vacas, toros, mautes, caballos, yeguas, cochinos, cerdas y lotes de aves. Ya no existe "lechera": las lecheras de antes pasan a "vaca".
+- Reproducción (vacas, yeguas y cerdas): marcar preñada con la fecha de monta (calcula el parto aproximado) y anotar cada parto con número o nombre de la cría, fecha de nacimiento y sexo.
+- Vacunas: anotar vacunas, desparasitaciones, baños y otros, con fecha, a todo el hato, a un grupo o a un animal, y con próxima fecha de refuerzo (avisa cuando está vencida).
+- Fotos: la cámara ahora se abre dentro de la misma app (así el teléfono ya no la cierra). Si la app se reinicia a mitad de una ficha, al abrirla vuelve a aparecer lo que estabas escribiendo. Hay dos botones, "Tomar foto" (abre la cámara) y "Elegir de la galería". Si no abre la cámara, en los ajustes del teléfono permite a Chrome usar la cámara.
+- Medicinas: inventario con cantidad, unidad, fecha de vencimiento y aviso de "Por reponer".
+- Potreros: nombre, hectáreas, pasto, qué animales hay, cuántos y desde cuándo, o si está en descanso.
+- Personal: vacaciones con fecha de salida y de regreso, y días de vacaciones tomados.
+- Leche: litros totales del día, promedio de 7 días, total del mes y gráfica de 14 días.
 - Personal: fecha en que empezó, fecha de renuncia y días trabajados.
 - Sanidad: animales con herida o enfermedad, y cuáles ya se recuperaron.
+- Ajustes (el engranaje de arriba): cambiar el nombre de la finca y poner su logo.
+- Respaldo: ahora incluye también las vacunas, los partos, el nombre y el logo.
 
 ACTUALIZAR UNA VERSIÓN YA PUBLICADA EN GITHUB
 1. Abre tu repositorio y toca "Add file" > "Upload files".
