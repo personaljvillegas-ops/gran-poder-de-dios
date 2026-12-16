@@ -246,6 +246,32 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
 .btn.danger.sure{background:var(--warn);color:#fff;border-color:var(--warn);flex:1}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:no-preference){.tile,.chip,.btn,.fab,.row,.del,.tabs button,.kpi,.acceso,.btn-resp{transition:transform .08s}.tile:active,.chip:active,.btn:active,.fab:active,.row:active,.kpi:active,.acceso:active,.btn-resp:active{transform:scale(.98)}}
+
+/* ---- Bloqueo con PIN ---- */
+.bloqueo{position:fixed;inset:0;z-index:100;background:var(--bg2) linear-gradient(180deg,var(--bg1) 0,var(--bg2) 60%) no-repeat;overflow:auto;display:flex;justify-content:center;
+  padding:max(20px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(20px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.bloqueo[hidden]{display:none}
+.bq{width:100%;max-width:340px;margin:auto;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.bq h2{margin:0;font:800 1.3rem var(--f-body);color:var(--ink)}
+.bq p{margin:0;color:var(--muted);font-size:.95rem}
+.bq p.err{color:var(--warn);font-weight:700;min-height:1.3em}
+.bq .logo{width:68px;height:68px;border-radius:20px;background:var(--nav)}
+.bq .logo.con{background:#fff}
+.bq .logo svg{width:44px;height:44px}
+.puntos{display:flex;gap:14px;height:20px;align-items:center}
+.punto{width:16px;height:16px;border-radius:50%;border:2px solid var(--accent);box-sizing:border-box}
+.punto.on{background:var(--accent)}
+.puntos.mal{animation:sacude .35s}
+@keyframes sacude{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+.teclado{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%}
+.tecla{font:700 1.6rem var(--f-body);height:64px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;touch-action:manipulation}
+.tecla:active{background:var(--line)}
+.tecla:disabled{opacity:.4}
+.tecla.vacia{visibility:hidden}
+.bq .enlace{background:none;border:0;color:var(--link);font:700 .95rem var(--f-body);text-decoration:underline;cursor:pointer;padding:10px}
+.bq form{width:100%;display:flex;flex-direction:column;gap:12px;text-align:left}
+.codigo{font:800 2rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-align:center;background:var(--surface);border:2px dashed var(--accent);border-radius:16px;padding:14px 8px;margin:6px 0;user-select:all}
+@media (prefers-reduced-motion:reduce){.puntos.mal{animation:none}}
 </style>
 </head>
 <body>
@@ -272,6 +298,8 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
 <button class="fab" id="nuevo" type="button"></button>
 <div class="toast" id="toast" role="status" hidden></div>
 <div id="modal"></div>
+<div class="bloqueo" id="bloqueo" hidden><div class="bq" id="bq"><p>Abriendo…</p></div></div>
+<script>try{if(localStorage.getItem('hato-pin')==='1')document.getElementById('bloqueo').hidden=false}catch(e){}</script>
 
 <script>
 (function(){
@@ -403,7 +431,10 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
       animales=r[0].map(normAn);trabajadores=r[1].map(function(t){if(!Array.isArray(t.vacaciones))t.vacaciones=[];return t});leche=r[2];sanidad=r[3];manejo=r[4];medicinas=r[6];potreros=r[7];
       var c=r[5].filter(function(x){return x.id==='finca'})[0];
       config={nombre:(c&&c.nombre)||'Gran Poder de Dios',logo:(c&&c.logo)||''};
+      var pr=r[5].filter(function(x){return x.id==='pin'})[0];pin=pr||null;
+      try{if(pin)localStorage.setItem('hato-pin','1');else localStorage.removeItem('hato-pin')}catch(e){}
       aplicaConfig();cargado=true;render();
+      if(primeraCarga){primeraCarga=false;if(pin)bloquear();else $('bloqueo').hidden=true}
       if(!recuperado){
         recuperado=true;
         var br=null;try{br=JSON.parse(localStorage.getItem(BORR)||'null')}catch(e){}
@@ -1310,6 +1341,7 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
         bf.disabled=false;if(gu)gu.disabled=false;pinta();inp.value='';
       });
     };
+    var sg=el('button','btn','Seguridad: PIN de acceso'+(pin?' (activo)':''));sg.type='button';sg.style.margin='4px 0';sg.onclick=abrirSeguridad;sh.appendChild(sg);
     var b=botonesBase(sh);gu=b.gu;
     gu.onclick=function(){
       var nom=n.value.trim();
@@ -1318,6 +1350,234 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
       gu.disabled=true;
       store.guardar('config',c).then(function(){config={nombre:c.nombre,logo:c.logo};aplicaConfig();cerrar();render()},function(){gu.disabled=false;mostrar(msg,'No se pudo guardar. Revisa que el teléfono tenga espacio libre.')});
     };
+  }
+
+
+  /* ---- SEGURIDAD: PIN de acceso ---- */
+  var pin=null,primeraCarga=true,ocultoDesde=0,entPin='',cuentaAtras=null;
+  var FALLOS='hato-pin-fallos',ALFA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  function azar(n){var a=new Uint8Array(n);try{crypto.getRandomValues(a)}catch(e){for(var i=0;i<n;i++)a[i]=Math.floor(Math.random()*256)}return a}
+  function aHex(u){var t='';for(var i=0;i<u.length;i++)t+=('0'+u[i].toString(16)).slice(-2);return t}
+  function debil(t){var h=5381;for(var i=0;i<t.length;i++)h=((h*33)^t.charCodeAt(i))>>>0;return h.toString(16)}
+  function hashea(txt,sal,modo){
+    function flojo(){return 's'+debil(sal+'|'+txt+'|'+sal)}
+    if(modo==='s'||!(window.crypto&&crypto.subtle&&window.TextEncoder))return Promise.resolve(flojo());
+    var enc=new TextEncoder();
+    return crypto.subtle.importKey('raw',enc.encode(txt),'PBKDF2',false,['deriveBits']).then(function(k){
+      return crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(sal),iterations:100000,hash:'SHA-256'},k,256);
+    }).then(function(b){return 'p'+aHex(new Uint8Array(b))},function(){return flojo()});
+  }
+  function verifica(txt,sal,hash){return hashea(txt,sal,hash.charAt(0)).then(function(h){return h===hash})}
+  function nuevoCodigo(){var u=azar(8),t='';for(var i=0;i<8;i++){t+=ALFA.charAt(u[i]%ALFA.length);if(i===3)t+='-'}return t}
+  function limpiaCodigo(t){return String(t||'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
+  function leeFallos(){try{return JSON.parse(localStorage.getItem(FALLOS)||'null')||{n:0,hasta:0}}catch(e){return {n:0,hasta:0}}}
+  function guardaFallos(f){try{if(f)localStorage.setItem(FALLOS,JSON.stringify(f));else localStorage.removeItem(FALLOS)}catch(e){}}
+  function segundosEspera(){var f=leeFallos();return Math.max(0,Math.ceil((f.hasta-Date.now())/1000))}
+  function falla(){
+    var f=leeFallos();f.n++;
+    if(f.n%5===0)f.hasta=Date.now()+Math.min(300,30*(f.n/5))*1000;
+    guardaFallos(f);
+  }
+  function desbloquear(){
+    guardaFallos(null);entPin='';clearInterval(cuentaAtras);
+    $('bloqueo').hidden=true;$('bq').textContent='';
+  }
+  function bloquear(){
+    if(!pin)return;
+    entPin='';$('bloqueo').hidden=false;pintaBloqueo();
+  }
+  function logoBloqueo(){
+    var lg=el('span','logo');
+    if(config.logo){var im=el('img');im.src=config.logo;im.alt='';lg.appendChild(im);lg.className='logo con'}else lg.innerHTML=SPROUT;
+    return lg;
+  }
+  function pintaBloqueo(){
+    var bq=$('bq');bq.textContent='';clearInterval(cuentaAtras);
+    bq.appendChild(logoBloqueo());
+    bq.appendChild(el('h2',null,config.nombre));
+    bq.appendChild(el('p',null,'Escribe tu PIN para entrar'));
+    var pt=el('div','puntos');pt.id='puntos';bq.appendChild(pt);
+    for(var i=0;i<pin.largo;i++)pt.appendChild(el('span','punto'));
+    var er=el('p','err');er.id='bq-err';er.setAttribute('role','alert');bq.appendChild(er);
+    var tc=el('div','teclado');bq.appendChild(tc);
+    ['1','2','3','4','5','6','7','8','9','','0','<'].forEach(function(k){
+      var b=el('button','tecla'+(k===''?' vacia':''),k==='<'?'⌫':k);b.type='button';
+      if(k==='')b.disabled=true;else b.setAttribute('aria-label',k==='<'?'Borrar':k);
+      if(k!=='')b.onclick=function(){teclaPin(k)};
+      tc.appendChild(b);
+    });
+    var ol=el('button','enlace','Olvidé mi PIN');ol.type='button';ol.onclick=pintaRecuperar;bq.appendChild(ol);
+    pintaPuntos();revisaEspera();
+  }
+  function pintaPuntos(){
+    var ps=document.querySelectorAll('#puntos .punto');
+    for(var i=0;i<ps.length;i++)ps[i].className='punto'+(i<entPin.length?' on':'');
+  }
+  function teclasActivas(si){
+    var ts=document.querySelectorAll('#bq .tecla');
+    for(var i=0;i<ts.length;i++)if(ts[i].className.indexOf('vacia')<0)ts[i].disabled=!si;
+  }
+  function revisaEspera(){
+    var er=$('bq-err');if(!er)return false;
+    var s=segundosEspera();
+    if(s<=0){teclasActivas(true);return false}
+    teclasActivas(false);entPin='';pintaPuntos();
+    clearInterval(cuentaAtras);
+    function t(){
+      var q=segundosEspera();
+      if(q<=0){clearInterval(cuentaAtras);er.textContent='';teclasActivas(true);return}
+      er.textContent='Demasiados intentos. Espera '+q+' s.';
+    }
+    t();cuentaAtras=setInterval(t,1000);
+    return true;
+  }
+  var verificando=false;
+  function teclaPin(k){
+    if(!pin||verificando||segundosEspera()>0)return;
+    var er=$('bq-err');if(er)er.textContent='';
+    if(k==='<')entPin=entPin.slice(0,-1);
+    else if(entPin.length<pin.largo)entPin+=k;
+    pintaPuntos();
+    if(entPin.length===pin.largo){
+      verificando=true;var probado=entPin;
+      verifica(probado,pin.sal,pin.hash).then(function(ok){
+        verificando=false;
+        if(ok){desbloquear();return}
+        falla();entPin='';pintaPuntos();
+        var pt=$('puntos');if(pt){pt.className='puntos mal';setTimeout(function(){pt.className='puntos'},400)}
+        if(!revisaEspera()&&er)er.textContent='PIN incorrecto.';
+      });
+    }
+  }
+  function pintaRecuperar(){
+    var bq=$('bq');bq.textContent='';clearInterval(cuentaAtras);
+    bq.appendChild(logoBloqueo());
+    bq.appendChild(el('h2',null,'Recuperar el acceso'));
+    var fm=el('form');bq.appendChild(fm);
+    if(!pin.hashRec){
+      bq.appendChild(el('p',null,'Este PIN no tiene código de recuperación. La única salida es borrar los datos del sitio en el navegador (Ajustes de Chrome → Configuración de sitios). Se pierden los animales de este teléfono, pero puedes cargar un respaldo después.'));
+    }else{
+      fm.appendChild(el('p',null,'Escribe el código de recuperación que anotaste al activar el PIN y elige un PIN nuevo.'));
+      var cod=entrada('r-cod','',{autocapitalize:'characters',autocorrect:'off',spellcheck:'false',placeholder:'XXXX-XXXX'});fm.appendChild(campo('Código de recuperación',cod));
+      var n1=entrada('r-n1','',{type:'password',inputmode:'numeric',pattern:'[0-9]*',maxlength:'6'});fm.appendChild(campo('PIN nuevo (4 a 6 números)',n1));
+      var n2=entrada('r-n2','',{type:'password',inputmode:'numeric',pattern:'[0-9]*',maxlength:'6'});fm.appendChild(campo('Repite el PIN nuevo',n2));
+      var er=el('p','err');er.setAttribute('role','alert');fm.appendChild(er);
+      var ok=el('button','btn primary','Cambiar PIN');ok.type='submit';fm.appendChild(ok);
+      fm.onsubmit=function(e){
+        e.preventDefault();
+        if(segundosEspera()>0){er.textContent='Demasiados intentos. Espera '+segundosEspera()+' s.';return}
+        if(!/^\d{4,6}$/.test(n1.value)){er.textContent='El PIN nuevo debe tener de 4 a 6 números.';return}
+        if(n1.value!==n2.value){er.textContent='Los dos PIN no son iguales.';return}
+        ok.disabled=true;
+        verifica(limpiaCodigo(cod.value),pin.salRec,pin.hashRec).then(function(bien){
+          if(!bien){falla();ok.disabled=false;er.textContent=segundosEspera()>0?'Código incorrecto. Espera '+segundosEspera()+' s para volver a intentar.':'Código incorrecto.';return}
+          var sal=aHex(azar(16));
+          return hashea(n1.value,sal).then(function(h){
+            var rec={};for(var k in pin)rec[k]=pin[k];
+            rec.sal=sal;rec.hash=h;rec.largo=n1.value.length;rec.actualizado=new Date().toISOString();
+            return store.guardar('config',rec).then(function(){pin=rec;desbloquear()});
+          });
+        }).then(null,function(){ok.disabled=false;er.textContent='No se pudo guardar. Intenta de nuevo.'});
+      };
+    }
+    var vo=el('button','enlace','Volver');vo.type='button';vo.onclick=pintaBloqueo;bq.appendChild(vo);
+  }
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){ocultoDesde=Date.now();return}
+    if(pin&&ocultoDesde&&$('bloqueo').hidden&&Date.now()-ocultoDesde>=(pin.minutos||0)*60000)bloquear();
+    ocultoDesde=0;
+  });
+  document.addEventListener('keydown',function(e){
+    if($('bloqueo').hidden||!pin||!$('puntos'))return;
+    if(/^[0-9]$/.test(e.key))teclaPin(e.key);else if(e.key==='Backspace')teclaPin('<');
+  });
+  var MINUTOS=[[0,'Cada vez que salga de la aplicación'],[1,'Después de 1 minuto fuera'],[5,'Después de 5 minutos fuera'],[15,'Después de 15 minutos fuera'],[60,'Después de 1 hora fuera']];
+  function selMinutos(val){
+    var s=el('select');s.id='s-min';
+    MINUTOS.forEach(function(o){var op=el('option',null,o[1]);op.value=o[0];s.appendChild(op)});
+    s.value=String(val);return s;
+  }
+  function campoPin(id,txt){return campo(txt,entrada(id,'',{type:'password',inputmode:'numeric',pattern:'[0-9]*',maxlength:'6'}))}
+  function mostrarCodigoRec(cod){
+    var sh=hoja();var sc=sh.parentNode;var sc2=sc.cloneNode(false);sc2.appendChild(sh);sc.parentNode.replaceChild(sc2,sc);
+    sh.appendChild(el('h2',null,'Anota tu código de recuperación'));
+    sh.appendChild(el('p','txt','Si algún día olvidas el PIN, este código es la única forma de volver a entrar sin perder los datos. Escríbelo en un papel y guárdalo en un lugar seguro. No se vuelve a mostrar.'));
+    sh.appendChild(el('div','codigo',cod));
+    var ac=el('div','actions');sh.appendChild(ac);
+    var b=el('button','btn primary','Ya lo anoté');b.type='button';b.onclick=function(){$('modal').textContent='';aviso('PIN activado. Se pedirá al abrir el sistema.')};ac.appendChild(b);
+  }
+  function abrirSeguridad(){
+    var sh=hoja();
+    sh.appendChild(el('h2',null,'Seguridad: PIN de acceso'));
+    var msg;
+    if(!pin){
+      sh.appendChild(el('p','txt','Con un PIN, quien tome este teléfono no podrá ver ni cambiar los datos. Cada teléfono o tablet tiene su propio PIN.'));
+      sh.appendChild(campoPin('s-n1','PIN (4 a 6 números)'));
+      sh.appendChild(campoPin('s-n2','Repite el PIN'));
+      sh.appendChild(campo('Pedir el PIN',selMinutos(5)));
+      msg=msgEl(sh);
+      var b=botonesBase(sh,'Activar PIN');
+      b.gu.onclick=function(){
+        var a=$('s-n1').value,c=$('s-n2').value;
+        if(!/^\d{4,6}$/.test(a)){mostrar(msg,'El PIN debe tener de 4 a 6 números.');return}
+        if(a!==c){mostrar(msg,'Los dos PIN no son iguales.');return}
+        b.gu.disabled=true;
+        var cod=nuevoCodigo(),sal=aHex(azar(16)),salRec=aHex(azar(16));
+        Promise.all([hashea(a,sal),hashea(limpiaCodigo(cod),salRec)]).then(function(h){
+          var rec={id:'pin',largo:a.length,sal:sal,hash:h[0],salRec:salRec,hashRec:h[1],minutos:parseInt($('s-min').value,10)||0,actualizado:new Date().toISOString()};
+          return store.guardar('config',rec).then(function(){pin=rec;try{localStorage.setItem('hato-pin','1')}catch(e){}guardaFallos(null);mostrarCodigoRec(cod)});
+        }).then(null,function(){b.gu.disabled=false;mostrar(msg,'No se pudo guardar el PIN. Intenta de nuevo.')});
+      };
+    }else{
+      sh.appendChild(el('p','txt','El PIN está activo en este dispositivo. Para cambiar algo escribe primero tu PIN actual.'));
+      sh.appendChild(campoPin('s-act','PIN actual'));
+      sh.appendChild(campoPin('s-n1','PIN nuevo (déjalo vacío para no cambiarlo)'));
+      sh.appendChild(campoPin('s-n2','Repite el PIN nuevo'));
+      sh.appendChild(campo('Pedir el PIN',selMinutos(pin.minutos||0)));
+      msg=msgEl(sh);
+      var b2=botonesBase(sh,'Guardar cambios');
+      var ac2=b2.ac;
+      var quitar=el('button','btn danger','Quitar PIN');quitar.type='button';ac2.appendChild(quitar);
+      var recb=el('button','btn','Nuevo código de recuperación');recb.type='button';ac2.appendChild(recb);
+      function conActual(fn){
+        if(segundosEspera()>0){mostrar(msg,'Demasiados intentos. Espera '+segundosEspera()+' s.');return}
+        var a=$('s-act').value;
+        if(!/^\d{4,6}$/.test(a)){mostrar(msg,'Escribe tu PIN actual.');return}
+        b2.gu.disabled=quitar.disabled=recb.disabled=true;
+        verifica(a,pin.sal,pin.hash).then(function(ok){
+          if(!ok){falla();b2.gu.disabled=quitar.disabled=recb.disabled=false;mostrar(msg,segundosEspera()>0?'PIN actual incorrecto. Espera '+segundosEspera()+' s.':'El PIN actual no es correcto.');return}
+          guardaFallos(null);return fn();
+        }).then(null,function(){b2.gu.disabled=quitar.disabled=recb.disabled=false;mostrar(msg,'No se pudo guardar. Intenta de nuevo.')});
+      }
+      function copia(){var r={};for(var k in pin)r[k]=pin[k];r.actualizado=new Date().toISOString();return r}
+      b2.gu.onclick=function(){
+        var a=$('s-n1').value,c=$('s-n2').value;
+        if(a||c){
+          if(!/^\d{4,6}$/.test(a)){mostrar(msg,'El PIN nuevo debe tener de 4 a 6 números.');return}
+          if(a!==c){mostrar(msg,'Los dos PIN nuevos no son iguales.');return}
+        }
+        conActual(function(){
+          var rec=copia();rec.minutos=parseInt($('s-min').value,10)||0;
+          var p=Promise.resolve();
+          if(a)p=hashea(a,rec.sal=aHex(azar(16))).then(function(h){rec.hash=h;rec.largo=a.length});
+          return p.then(function(){return store.guardar('config',rec)}).then(function(){pin=rec;cerrar();aviso(a?'PIN cambiado.':'Cambios guardados.')});
+        });
+      };
+      quitar.onclick=function(){
+        conActual(function(){
+          return store.borrar('config','pin').then(function(){pin=null;try{localStorage.removeItem('hato-pin')}catch(e){}guardaFallos(null);cerrar();aviso('PIN quitado. El sistema abre sin pedir clave.')});
+        });
+      };
+      recb.onclick=function(){
+        conActual(function(){
+          var cod=nuevoCodigo(),sr=aHex(azar(16));
+          return hashea(limpiaCodigo(cod),sr).then(function(h){
+            var rec=copia();rec.salRec=sr;rec.hashRec=h;
+            return store.guardar('config',rec).then(function(){pin=rec;mostrarCodigoRec(cod)});
+          });
+        });
+      };
+    }
   }
 
   /* ---- VACACIONES del personal ---- */
@@ -1600,7 +1860,7 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
     persistente=ok;listo=true;pintaEstado();
     try{if(ok&&navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
     return recargar();
-  });
+  }).then(null,function(){$('bloqueo').hidden=true});
 })();
 </script>
 <script>
