@@ -104,6 +104,9 @@ h1{font-size:1.1rem;line-height:1.15;margin:0;font-weight:800;overflow-wrap:anyw
 .at small{display:block;color:var(--muted);font-size:.78rem}
 .ev{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 .ev:first-of-type{border-top:0}
+button.ev{appearance:none;background:none;border:0;border-top:1px solid var(--line);width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+button.ev:first-of-type{border-top:0}
+.pend-m{color:var(--muted);font-size:.82rem;margin:2px 0 0}
 .ev .bub{width:36px;height:36px}
 .ev .bub svg{width:20px;height:20px}
 .ev .tx{flex:1;min-width:0}
@@ -305,7 +308,7 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
   ];
   var LEGACY={macho:'toro',hembra:'vaca',lechera:'vaca'};
   var PARIDORAS={vaca:283,yegua:340,cerda:114};
-  function normAn(a){if(LEGACY[a.tipo])a.tipo=LEGACY[a.tipo];if(!Array.isArray(a.partos))a.partos=[];if(!a.prenada)a.prenada=null;else if(!a.prenada.metodo)a.prenada.metodo='monta';if(a.tipo!=='vaca')a.etapa='';else if(a.etapa!=='novilla'&&a.etapa!=='mauta')a.etapa='';return a}
+  function normAn(a){if(LEGACY[a.tipo])a.tipo=LEGACY[a.tipo];if(!Array.isArray(a.partos))a.partos=[];if(!a.prenada)a.prenada=null;else{if(!a.prenada.metodo)a.prenada.metodo='monta';if(!a.prenada.estado)a.prenada.estado='sin'}if(a.tipo!=='vaca')a.etapa='';else if(a.etapa!=='novilla'&&a.etapa!=='mauta')a.etapa='';return a}
   var ETAPAS={novilla:'Novilla',mauta:'Mauta'};
   function metodoTxt(m){return m==='inseminacion'?'Inseminación':(m==='monta'?'Monta natural':'')}
   var VISTAS=[{k:'resumen',t:'Resumen',h:'Panel principal'},{k:'animales',t:'Animales',h:'Animales'},{k:'leche',t:'Leche',h:'Producción de leche'},{k:'potreros',t:'Potreros',h:'Potreros'},{k:'sanidad',t:'Sanidad',h:'Sanidad'},{k:'manejo',t:'Vacunas',h:'Vacunas y manejo'},{k:'medicinas',t:'Medicinas',h:'Inventario de medicinas'},{k:'personal',t:'Personal',h:'Personal'}];
@@ -492,6 +495,7 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
     VISTAS.forEach(function(v){
       var b=el('button',null,v.t);b.type='button';b.setAttribute('aria-pressed',vista===v.k);
       if(v.k==='sanidad'&&casosActivos().length){b.appendChild(el('span','pt',casosActivos().length))}
+      if(v.k==='resumen'){var np=pendientes().length;if(np)b.appendChild(el('span','pt',np))}
       if(v.k==='medicinas'){var nm=medicinas.filter(function(m){return estadoMed(m).length}).length;if(nm)b.appendChild(el('span','pt',nm))}
       if(v.k==='manejo'){var nv=manejo.filter(function(m){return estadoProx(m)==='vencida'}).length;if(nv)b.appendChild(el('span','pt',nv))}
       b.onclick=function(){vista=v.k;$('buscar').value='';verBajas=false;render();window.scrollTo(0,0)};seg.appendChild(b);
@@ -517,6 +521,39 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
   }
   function vacio(msg){$('lista').appendChild(el('p','empty note',msg))}
 
+  /* ---- PENDIENTES: lo que hay que atender hoy ---- */
+  function pendientes(){
+    var L=[],h=aFecha(hoy());
+    activos().forEach(function(a){
+      var dd=PARIDORAS[a.tipo];if(!dd||!a.prenada||!aFecha(a.prenada.servicio))return;
+      var pr=a.prenada,est=pr.estado||'sin',sv=aFecha(pr.servicio);
+      var abrirA=function(){abrir(a)};
+      if(est==='vacia'){L.push({u:1,ic:a.tipo,cls:a.tipo,t:etiqueta(a)+': volver a servir',s:'Salió vacía en el tacto o la ecografía',fn:abrirA});return}
+      if(est==='sin'){var dc=dias(sv,h);if(dc>=45)L.push({u:dc>=60?2:1,ic:a.tipo,cls:a.tipo,t:'Confirmar preñez: '+etiqueta(a),s:'Servida hace '+plural(dc,'día','días')+'. Falta el tacto o la ecografía.',fn:abrirA})}
+      var pa=new Date(sv);pa.setDate(pa.getDate()+dd);var dp=dias(h,pa);
+      if(dp<=30)L.push({u:dp<=7?2:1,ic:a.tipo,cls:a.tipo,t:(dp<0?'Pasó la fecha del parto: ':'Parto próximo: ')+etiqueta(a),s:dp<0?'Era para el '+fcorta(iso(pa))+' (hace '+plural(-dp,'día','días')+')':(dp===0?'Parto aproximado: hoy':'En '+plural(dp,'día','días')+' · '+fcorta(iso(pa))),fn:abrirA});
+      if(a.tipo==='vaca'&&!ETAPAS[a.etapa]&&(a.partos||[]).length&&dp>0){
+        var sc=new Date(pa);sc.setDate(sc.getDate()-60);var ds=dias(h,sc);
+        if(ds<=7)L.push({u:ds<=0?2:1,ic:a.tipo,cls:a.tipo,t:(ds<=0?'Toca secar: ':'Secar pronto: ')+etiqueta(a),s:ds<=0?'Desde el '+fcorta(iso(sc))+' (faltan '+plural(dp,'día','días')+' para el parto)':'En '+plural(ds,'día','días')+' · '+fcorta(iso(sc)),fn:abrirA});
+      }
+    });
+    manejo.forEach(function(m){
+      var e=estadoProx(m);if(!e)return;
+      var t=tipoM(m.tipo),dp=dias(h,aFecha(m.proxima));
+      if(e==='vencida')L.push({u:2,ic:t.i,cls:t.c,t:'Refuerzo vencido: '+t.t+(m.detalle?' · '+m.detalle:''),s:aplicaTxt(m)+' · tocaba el '+fcorta(m.proxima),fn:function(){abrirManejo(m)}});
+      else if(dp<=7)L.push({u:1,ic:t.i,cls:t.c,t:'Refuerzo próximo: '+t.t+(m.detalle?' · '+m.detalle:''),s:aplicaTxt(m)+' · '+(dp===0?'hoy':'en '+plural(dp,'día','días')),fn:function(){abrirManejo(m)}});
+    });
+    medicinas.forEach(function(m){
+      var q=estadoMed(m);if(!q.length)return;
+      L.push({u:(q[0]==='Vencida'||q[0]==='Se acabó')?2:1,ic:'pastilla',cls:'herida',t:'Medicina: '+m.nombre,s:q.join(' · '),fn:function(){abrirMedicina(m)}});
+    });
+    casosActivos().forEach(function(c){
+      var n=aFecha(c.inicio)?dias(aFecha(c.inicio),h):0;if(n<7)return;
+      L.push({u:1,ic:c.problema,cls:c.problema,t:(c.etiqueta||'Animal')+': '+c.descripcion,s:'Caso abierto hace '+plural(n,'día','días'),fn:function(){abrirCaso(c)}});
+    });
+    return L.sort(function(a,b){return b.u-a.u});
+  }
+
   /* ---- RESUMEN: cifras clave, accesos rápidos y actividad reciente ---- */
   function renderResumen(){
     var ex=$('extra');
@@ -524,6 +561,19 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
     var hl=leche.filter(function(r){return r.fecha===hoy()})[0];
     var nCas=casosActivos().length;
     var nTr=trabajadores.filter(function(w){return !w.salida}).length;
+    var P=pendientes();
+    var cp=el('section','card');
+    var hp=el('div','card-h');hp.appendChild(el('h3',null,'Pendientes'));hp.appendChild(el('span','hint',P.length?plural(P.length,'aviso','avisos'):'Todo al día'));cp.appendChild(hp);
+    if(!P.length)cp.appendChild(el('p','note',!cargado?'Cargando…':'No hay nada pendiente por ahora. Aquí aparecerán partos próximos, secados, vacunas vencidas y medicinas por reponer.'));
+    P.slice(0,8).forEach(function(x){
+      var r=el('button','ev');r.type='button';r.onclick=x.fn;
+      var i=el('span','bub s-'+x.cls);i.innerHTML=ICON[x.ic]||'';r.appendChild(i);
+      var tx=el('span','tx');tx.appendChild(el('b',null,x.t));tx.appendChild(el('small',null,x.s));r.appendChild(tx);
+      r.appendChild(el('span','pill '+(x.u===2?'s-herida':'s-maute'),x.u===2?'Urgente':'Pronto'));
+      cp.appendChild(r);
+    });
+    if(P.length>8)cp.appendChild(el('p','pend-m','Y '+plural(P.length-8,'aviso más','avisos más')+'.'));
+    ex.appendChild(cp);
     var k=el('div','kpis');
     function kpi(t,v,s,ir){var b=el('button','kpi');b.type='button';b.appendChild(el('small',null,t));b.appendChild(el('b',null,v));b.appendChild(el('span',null,s));b.onclick=function(){vista=ir;render();window.scrollTo(0,0)};k.appendChild(b)}
     kpi('Animales registrados',nAn,'Inventario del hato','animales');
@@ -531,7 +581,7 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
     kpi('Animales con problemas',nCas,nCas?'Heridas o enfermedades':'Todo en orden','sanidad');
     kpi('Trabajadores activos',nTr,'Personal de la finca','personal');
     var anio=String(new Date().getFullYear());
-    var nPren=activos().filter(function(a){return a.prenada&&PARIDORAS[a.tipo]}).length;
+    var nPren=activos().filter(function(a){return a.prenada&&a.prenada.estado!=='vacia'&&PARIDORAS[a.tipo]}).length;
     var nPart=0;animales.forEach(function(a){(a.partos||[]).forEach(function(q){if(String(q.fecha).slice(0,4)===anio)nPart++})});
     kpi('Preñadas',nPren,'Esperando parto','animales');
     kpi('Partos este año',nPart,'Crías nacidas','animales');
@@ -599,7 +649,11 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
   function fcorta(s){var d=aFecha(s);return d?d.toLocaleDateString('es',{day:'numeric',month:'short'}):''}
   function lineaRep(a){
     var dias=PARIDORAS[a.tipo];if(!dias)return '';
-    if(a.prenada&&aFecha(a.prenada.servicio)){var q=aFecha(a.prenada.servicio);q.setDate(q.getDate()+dias);return 'Preñada ('+(a.prenada.metodo==='inseminacion'?'inseminación':'monta natural')+') · parto aprox. '+fcorta(iso(q))}
+    if(a.prenada&&aFecha(a.prenada.servicio)){
+      if(a.prenada.estado==='vacia')return 'Salió vacía · volver a servir';
+      var q=aFecha(a.prenada.servicio);q.setDate(q.getDate()+dias);
+      return (a.prenada.estado==='confirmada'?'Preñada confirmada':'Preñada sin confirmar')+' ('+(a.prenada.metodo==='inseminacion'?'inseminación':'monta natural')+') · parto aprox. '+fcorta(iso(q));
+    }
     var n=(a.partos||[]).length;if(!n)return '';
     var u=a.partos.slice().sort(function(x,y){return x.fecha<y.fecha?1:-1})[0];
     return plural(n,'parto','partos')+' · último '+fcorta(u.fecha);
@@ -707,9 +761,9 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
       var w=el('div','repbox');repEl.appendChild(w);
       w.appendChild(el('h3',null,'Reproducción'));
       var tg=el('button','btn',d.prenada?'Ya no está preñada':'Marcar como preñada');tg.type='button';
-      tg.onclick=function(){d.prenada=d.prenada?null:{servicio:hoy(),metodo:'monta',padre:''};pintaRep()};w.appendChild(tg);
+      tg.onclick=function(){d.prenada=d.prenada?null:{servicio:hoy(),metodo:'monta',padre:'',estado:'sin',revisada:''};pintaRep()};w.appendChild(tg);
       if(d.prenada){
-        if(!d.prenada.metodo)d.prenada.metodo='monta';
+        if(!d.prenada.metodo)d.prenada.metodo='monta';if(!d.prenada.estado)d.prenada.estado='sin';
         w.appendChild(el('label',null,'¿Cómo quedó preñada?'));
         var mc=el('div','tipos dos');w.appendChild(mc);
         [['monta','Monta natural'],['inseminacion','Inseminación']].forEach(function(o){
@@ -722,9 +776,26 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
         w.appendChild(campo(ins?'Toro o pajilla (opcional)':'Toro (opcional)',pd));
         var fs=entrada('r-servicio',d.prenada.servicio);fs.type='date';
         var est=el('p','txt');
-        var pintaEst=function(){var q=aFecha(fs.value);est.textContent=q?(q.setDate(q.getDate()+dias),'Parto aproximado: '+bonita(iso(q))+'.'):''};
+        var pintaEst=function(){
+          var q=aFecha(fs.value);if(!q){est.textContent='';return}
+          if(d.prenada.estado==='vacia'){est.textContent='Salió vacía: hay que volver a servirla.';return}
+          var pa=new Date(q);pa.setDate(pa.getDate()+dias);var t='Parto aproximado: '+bonita(iso(pa))+'.';
+          if(d.tipo==='vaca'){var sc=new Date(pa);sc.setDate(sc.getDate()-60);t+=' Secarla desde el '+bonita(iso(sc))+'.'}
+          est.textContent=t;
+        };
         fs.onchange=fs.oninput=function(){d.prenada.servicio=fs.value;pintaEst()};
         w.appendChild(campo(ins?'Fecha de la inseminación':'Fecha de la monta',fs));w.appendChild(est);pintaEst();
+        w.appendChild(el('label',null,'Confirmación de la preñez (tacto o ecografía)'));
+        var cc=el('div','tipos');w.appendChild(cc);
+        [['sin','Sin confirmar'],['confirmada','Confirmada'],['vacia','Salió vacía']].forEach(function(o){
+          var c=el('button','chip bajo');c.type='button';c.setAttribute('aria-pressed',d.prenada.estado===o[0]);c.textContent=o[1];
+          c.onclick=function(){d.prenada.estado=o[0];if(o[0]!=='sin'&&!aFecha(d.prenada.revisada))d.prenada.revisada=hoy();pintaRep()};cc.appendChild(c);
+        });
+        if(d.prenada.estado!=='sin'){
+          var fr=entrada('r-revisada',d.prenada.revisada||hoy());fr.type='date';
+          fr.onchange=fr.oninput=function(){d.prenada.revisada=fr.value};
+          w.appendChild(campo('Fecha del tacto o ecografía',fr));
+        }
       }
       w.appendChild(el('h4',null,'Partos ('+d.partos.length+')'));
       d.partos.slice().sort(function(x,y){return x.fecha<y.fecha?1:-1}).forEach(function(q){
@@ -801,6 +872,11 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
         if(rep){mostrar(msg,'Ya existe un animal con el número '+numero+'.');return}
       }
       var par=!!PARIDORAS[d.tipo];
+      if(par&&d.prenada&&d.prenada.estado&&d.prenada.estado!=='sin'){
+        if(!aFecha(d.prenada.revisada)){mostrar(msg,'Elige la fecha del tacto o la ecografía.');return}
+        if(d.prenada.revisada>hoy()){mostrar(msg,'La fecha del tacto o la ecografía no puede ser futura.');return}
+        if(aFecha(d.prenada.servicio)&&d.prenada.revisada<d.prenada.servicio){mostrar(msg,'El tacto o la ecografía debe ser después de la monta o inseminación.');return}
+      }
       if(par&&d.prenada&&!aFecha(d.prenada.servicio)){mostrar(msg,'Elige la fecha de la monta o inseminación.');return}
       var cuerpo={id:d.id||nuevoId(),numero:numero,nombre:nombre,tipo:d.tipo,etapa:d.tipo==='vaca'?(d.etapa||''):'',cantidad:cant,foto:d.foto||'',notas:d.notas||'',baja:null,partos:par?(d.partos||[]):[],prenada:par?(d.prenada||null):null,actualizado:new Date().toISOString()};
       guardarYCerrar('animales',cuerpo,gu,msg);
@@ -1473,7 +1549,7 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
         var tipoFin=tiposOk.indexOf(tp)>=0?tp:'vaca';
         var par=!!PARIDORAS[tipoFin];
         var partos=par&&Array.isArray(a.partos)?a.partos.filter(function(q){return q&&typeof q==='object'&&aFecha(q.fecha)&&txt(q.nombre).trim()}).map(function(q){return {id:typeof q.id==='string'&&q.id?q.id:nuevoId(),nombre:txt(q.nombre),fecha:q.fecha,sexo:q.sexo==='macho'||q.sexo==='hembra'?q.sexo:'',metodo:q.metodo==='inseminacion'||q.metodo==='monta'?q.metodo:'',padre:txt(q.padre)}}):[];
-        var pren=par&&a.prenada&&typeof a.prenada==='object'&&aFecha(a.prenada.servicio)?{servicio:a.prenada.servicio,metodo:a.prenada.metodo==='inseminacion'?'inseminacion':'monta',padre:txt(a.prenada.padre)}:null;
+        var pren=par&&a.prenada&&typeof a.prenada==='object'&&aFecha(a.prenada.servicio)?{servicio:a.prenada.servicio,metodo:a.prenada.metodo==='inseminacion'?'inseminacion':'monta',padre:txt(a.prenada.padre),estado:a.prenada.estado==='confirmada'||a.prenada.estado==='vacia'?a.prenada.estado:'sin',revisada:fechaOk(a.prenada.revisada,'')}:null;
         return {id:typeof a.id==='string'&&a.id?a.id:nuevoId(),numero:ave?'':txt(a.numero),nombre:txt(a.nombre),tipo:tipoFin,etapa:tipoFin==='vaca'&&(a.etapa==='novilla'||a.etapa==='mauta')?a.etapa:'',cantidad:ave?(parseInt(a.cantidad,10)||1):null,foto:typeof a.foto==='string'&&a.foto.indexOf('data:image/')===0?a.foto:'',notas:txt(a.notas),baja:baja,partos:partos,prenada:pren,actualizado:txt(a.actualizado)};
       });
       var tr=(lt||[]).filter(function(t){return t&&typeof t==='object'&&txt(t.nombre).trim()}).map(function(t){
