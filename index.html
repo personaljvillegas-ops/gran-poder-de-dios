@@ -247,6 +247,10 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:no-preference){.tile,.chip,.btn,.fab,.row,.del,.tabs button,.kpi,.acceso,.btn-resp{transition:transform .08s}.tile:active,.chip:active,.btn:active,.fab:active,.row:active,.kpi:active,.acceso:active,.btn-resp:active{transform:scale(.98)}}
 
+/* ---- Análisis del sistema ---- */
+.preg{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.preg .btn{min-height:40px;font-size:.9rem;padding:0 14px}
+.ev.fijo{cursor:default}
 /* ---- Plano del potrero ---- */
 .plano{position:fixed;inset:0;z-index:50;background:#10170f;display:flex;flex-direction:column}
 .plano .arriba{display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px));color:#fff}
@@ -594,6 +598,146 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
     return L.sort(function(a,b){return b.u-a.u});
   }
 
+
+  /* ---- ANÁLISIS: el sistema "piensa" con tus datos, sin internet ---- */
+  function semana(desde,hasta){
+    var h=aFecha(hoy()),f1=new Date(h),f0=new Date(h);f1.setDate(f1.getDate()-desde);f0.setDate(f0.getDate()-hasta);
+    var a=iso(f1),b=iso(f0),sm=0,n=0,sv=0,nv=0,sl=0;
+    leche.forEach(function(r){if(r.fecha>=a&&r.fecha<=b){var l=Number(r.litros)||0;sm+=l;n++;if(r.vacas>0){sv+=r.vacas;nv++;sl+=l}}});
+    return {n:n,prom:n?sm/n:0,nv:nv,vacas:nv?sv/nv:0,lpv:sv?sl/sv:0};
+  }
+  function ultimoParto(a){var m='';(a.partos||[]).forEach(function(q){if(aFecha(q.fecha)&&q.fecha>m)m=q.fecha});return m}
+  function nombresCortos(L,max){
+    var t=L.slice(0,max).map(etiqueta).join(', ');
+    return L.length>max?t+' y '+(L.length-max)+' más':t;
+  }
+  function partosProximos(dentro){
+    var h=aFecha(hoy()),R=[];
+    activos().forEach(function(a){
+      var dd=PARIDORAS[a.tipo];if(!dd||!a.prenada||a.prenada.estado==='vacia'||!aFecha(a.prenada.servicio))return;
+      var pa=new Date(aFecha(a.prenada.servicio));pa.setDate(pa.getDate()+dd);var dp=dias(h,pa);
+      if(dp<=dentro)R.push({a:a,dp:dp,f:iso(pa)});
+    });
+    return R.sort(function(x,y){return x.dp-y.dp});
+  }
+  function vacasAbiertas(minDias){
+    var h=aFecha(hoy()),R=[];
+    activos().forEach(function(a){
+      if(a.tipo!=='vaca'||ETAPAS[a.etapa]||!(a.partos||[]).length)return;
+      if(a.prenada&&a.prenada.estado!=='vacia')return;
+      var up=ultimoParto(a);if(!up)return;var d=dias(aFecha(up),h);
+      if(d>minDias)R.push({a:a,d:d});
+    });
+    return R.sort(function(x,y){return y.d-x.d});
+  }
+  function potrerosEstado(){
+    var h=aFecha(hoy()),oc=[],de=[];
+    potreros.forEach(function(p){
+      var n=aFecha(p.desde)?dias(aFecha(p.desde),h):null;if(n==null)return;
+      if(p.estado==='descanso')de.push({p:p,n:n});else oc.push({p:p,n:n});
+    });
+    return {oc:oc.sort(function(a,b){return b.n-a.n}),de:de.sort(function(a,b){return b.n-a.n})};
+  }
+  function textoLeche(){
+    var a=semana(6,0),b=semana(13,7),L=[];
+    if(!a.n)return ['No hay leche anotada en los últimos 7 días.'];
+    L.push('Últimos 7 días: promedio de '+fmtL(a.prom)+' L por día ('+plural(a.n,'día anotado','días anotados')+').');
+    if(b.n){
+      var c=(a.prom-b.prom)/b.prom*100;
+      L.push('Semana anterior: '+fmtL(b.prom)+' L por día. '+(Math.abs(c)<3?'Se mantiene igual.':(c>0?'Subió ':'Bajó ')+fmtL(Math.abs(c))+'%.'));
+    }
+    if(a.nv)L.push('Se ordeñan en promedio '+fmtL(a.vacas)+' vacas y cada una da '+fmtL(a.lpv)+' L.');
+    return L;
+  }
+  function analisis(){
+    var R=[],h=aFecha(hoy());
+    var a=semana(6,0),b=semana(13,7);
+    if(a.n>=3&&b.n>=3){
+      var c=(a.prom-b.prom)/b.prom*100,det='';
+      if(a.nv>=2&&b.nv>=2){
+        var cv=(a.vacas-b.vacas)/b.vacas*100,cl=(a.lpv-b.lpv)/b.lpv*100;
+        if(c<=-10)det=cv<=-8?' Se ordeñaron menos vacas ('+fmtL(a.vacas)+' contra '+fmtL(b.vacas)+'), eso explica gran parte.':(cl<=-8?' Cada vaca está dando menos ('+fmtL(a.lpv)+' L contra '+fmtL(b.lpv)+' L): revisa pasto, agua y salud.':'');
+      }else if(c<=-10)det=' Revisa pasto, agua, salud de las vacas y cuántas se ordeñaron.';
+      if(c<=-10)R.push({k:'aviso',ic:'leche',cls:'herida',t:'La leche bajó '+fmtL(-c)+'% frente a la semana anterior',s:fmtL(a.prom)+' L por día contra '+fmtL(b.prom)+' L.'+det,fn:function(){vista='leche';render()}});
+      else if(c>=10)R.push({k:'bien',ic:'leche',cls:'lechera',t:'La leche subió '+fmtL(c)+'% frente a la semana anterior',s:fmtL(a.prom)+' L por día contra '+fmtL(b.prom)+' L.',fn:function(){vista='leche';render()}});
+      else R.push({k:'dato',ic:'leche',cls:'lechera',t:'La producción de leche está estable',s:fmtL(a.prom)+' L por día, parecido a la semana anterior ('+fmtL(b.prom)+' L).',fn:function(){vista='leche';render()}});
+    }
+    if(leche.length){
+      var ul='';leche.forEach(function(r){if(r.fecha>ul)ul=r.fecha});
+      var dl=ul?dias(aFecha(ul),h):0;
+      if(dl>=2)R.push({k:'aviso',ic:'leche',cls:'herida',t:'Hace '+plural(dl,'día','días')+' que no anotas la leche',s:'Sin datos diarios el análisis pierde precisión.',fn:function(){abrirLeche(null)}});
+      else if(a.n<5&&dl<2)R.push({k:'dato',ic:'leche',cls:'lechera',t:'Solo '+plural(a.n,'día anotado','días anotados')+' de los últimos 7',s:'Anota la leche todos los días para comparar bien una semana con otra.'});
+    }
+    var ab=vacasAbiertas(100);
+    if(ab.length)R.push({k:'aviso',ic:'vaca',cls:'vaca',t:plural(ab.length,'vaca lleva','vacas llevan')+' más de 100 días sin preñarse',s:nombresCortos(ab.map(function(x){return x.a}),3)+'. Puede ser buen momento de revisar celo y servicio.',fn:function(){vista='animales';render()}});
+    var pp=partosProximos(60);
+    if(pp.length)R.push({k:'dato',ic:'vaca',cls:'vaca',t:plural(pp.length,'parto esperado','partos esperados')+' en los próximos 60 días',s:nombresCortos(pp.map(function(x){return x.a}),3)+'.',fn:function(){vista='animales';render()}});
+    var pe=potrerosEstado();
+    pe.oc.filter(function(x){return x.n>=30}).slice(0,2).forEach(function(x){R.push({k:'aviso',ic:'pasto',cls:'maute',t:x.p.nombre+' lleva '+plural(x.n,'día','días')+' ocupado',s:'Como referencia, muchos productores rotan cada 3 a 4 semanas para que el pasto se recupere.',fn:function(){abrirPotrero(x.p)}})});
+    var listos=pe.de.filter(function(x){return x.n>=35});
+    if(listos.length)R.push({k:'bien',ic:'pasto',cls:'vaca',t:(listos.length===1?listos[0].p.nombre+' ya descansó ':plural(listos.length,'potrero ya descansó','potreros ya descansaron')+' ')+plural(listos[0].n,'día','días'),s:'Como referencia, 35 a 45 días de descanso suelen bastar. '+(listos.length>1?listos.map(function(x){return x.p.nombre}).join(', ')+'.':'Está listo para volver a usarse.'),fn:function(){vista='potreros';render()}});
+    var nCas=casosActivos().length,nAn=activos().reduce(function(s2,x){return s2+cabezas(x)},0);
+    if(nAn>=20&&nCas/nAn>0.05)R.push({k:'aviso',ic:'herida',cls:'herida',t:plural(nCas,'animal enfermo o herido','animales enfermos o heridos')+' ('+fmtL(nCas/nAn*100)+'% del hato)',s:'Más del 5% del hato con problemas. Revisa si hay una causa común.',fn:function(){vista='sanidad';render()}});
+    var ur=ultimoRespaldo(),hay=animales.length||leche.length;
+    if(hay&&(!ur||(Date.now()-new Date(ur).getTime())>14*86400000))R.push({k:'aviso',ic:'pastilla',cls:'herida',t:ur?'Hace más de 2 semanas que no haces un respaldo':'Todavía no has hecho un respaldo',s:'Toca el botón Respaldo. Si el teléfono se daña, se pierden los datos.',fn:abrirRespaldo});
+    var orden={aviso:0,bien:1,dato:2};
+    return R.sort(function(x,y){return orden[x.k]-orden[y.k]});
+  }
+  var PREGUNTAS=[
+    ['preñadas','¿Cuántas están preñadas?'],['partos','¿Quiénes paren pronto?'],['leche','¿Cómo va la leche?'],['potreros','¿Qué potreros puedo usar?'],['semana','¿Qué hago esta semana?']
+  ];
+  function responder(k){
+    var T='',L=[],h=aFecha(hoy());
+    if(k==='preñadas'){
+      T='Animales preñados';
+      [['vaca','vacas'],['yegua','yeguas'],['cerda','cerdas']].forEach(function(q){
+        var l=activos().filter(function(a){return a.tipo===q[0]&&a.prenada&&a.prenada.estado!=='vacia'});
+        if(!l.length)return;
+        var cf=l.filter(function(a){return a.prenada.estado==='confirmada'}).length;
+        L.push(plural(l.length,q[0]==='vaca'?'vaca preñada':q[0]==='yegua'?'yegua preñada':'cerda preñada',q[1]+' preñadas')+' ('+(cf===1?'1 confirmada':cf+' confirmadas')+' por tacto o ecografía).');
+      });
+      if(!L.length)L.push('No hay animales marcados como preñados.');
+      var vc=activos().filter(function(a){return a.prenada&&a.prenada.estado==='vacia'}).length;
+      if(vc)L.push(plural(vc,'animal salió vacío y hay que volver a servirlo','animales salieron vacíos y hay que volver a servirlos')+'.');
+    }else if(k==='partos'){
+      T='Partos de los próximos 60 días';
+      var pp=partosProximos(60);
+      if(!pp.length)L.push('No hay partos esperados en los próximos 60 días.');
+      pp.slice(0,12).forEach(function(x){L.push(etiqueta(x.a)+': '+(x.dp<0?'pasó la fecha, era el '+fcorta(x.f):(x.dp===0?'hoy':'en '+plural(x.dp,'día','días')+' ('+fcorta(x.f)+')'))+'.')});
+    }else if(k==='leche'){T='Cómo va la leche';L=textoLeche()}
+    else if(k==='potreros'){
+      T='Potreros';var pe=potrerosEstado();
+      if(!potreros.length)L.push('Todavía no hay potreros anotados.');
+      pe.de.forEach(function(x){L.push(x.p.nombre+': descansa hace '+plural(x.n,'día','días')+(x.n>=35?'. Ya puede usarse.':'. Aún le falta recuperarse.'))});
+      pe.oc.forEach(function(x){L.push(x.p.nombre+': ocupado hace '+plural(x.n,'día','días')+(x.n>=30?'. Conviene rotar.':'.'))});
+    }else{
+      T='Qué hacer esta semana';
+      var P=pendientes().slice(0,5),A=analisis().filter(function(x){return x.k==='aviso'}).slice(0,3);
+      P.forEach(function(x){L.push(x.t+'. '+x.s)});A.forEach(function(x){L.push(x.t+'. '+x.s)});
+      if(!L.length)L.push('No hay nada urgente. Todo está al día.');
+    }
+    var sh=hoja();sh.appendChild(el('h2',null,T));
+    L.forEach(function(t){sh.appendChild(el('p','txt',t))});
+    sh.appendChild(el('p','txt','Calculado con los datos de este teléfono. Es una guía, no reemplaza el criterio del veterinario.'));
+    var ac=el('div','actions');sh.appendChild(ac);var cb=el('button','btn primary','Cerrar');cb.type='button';cb.onclick=cerrar;ac.appendChild(cb);
+  }
+  function tarjetaAnalisis(){
+    var cp=el('section','card');
+    var hp=el('div','card-h');hp.appendChild(el('h3',null,'Análisis'));hp.appendChild(el('span','hint','Con tus datos'));cp.appendChild(hp);
+    var A=analisis();
+    if(!A.length)cp.appendChild(el('p','note',!cargado?'Cargando…':'Aún hay pocos datos para analizar. Anota la leche cada día y registra preñeces y partos, y aquí aparecerán conclusiones.'));
+    A.slice(0,6).forEach(function(x){
+      var r=el(x.fn?'button':'div','ev'+(x.fn?'':' fijo'));if(x.fn){r.type='button';r.onclick=x.fn}
+      var i=el('span','bub s-'+x.cls);i.innerHTML=ICON[x.ic]||'';r.appendChild(i);
+      var tx=el('span','tx');tx.appendChild(el('b',null,x.t));tx.appendChild(el('small',null,x.s));r.appendChild(tx);
+      r.appendChild(el('span','pill '+(x.k==='aviso'?'s-herida':x.k==='bien'?'s-vaca':'s-caballo'),x.k==='aviso'?'Atención':x.k==='bien'?'Bien':'Dato'));
+      cp.appendChild(r);
+    });
+    var pg=el('div','preg');cp.appendChild(pg);
+    PREGUNTAS.forEach(function(q){var b=el('button','btn',q[1]);b.type='button';b.onclick=function(){responder(q[0])};pg.appendChild(b)});
+    return cp;
+  }
+
   /* ---- RESUMEN: cifras clave, accesos rápidos y actividad reciente ---- */
   function renderResumen(){
     var ex=$('extra');
@@ -614,6 +758,7 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
     });
     if(P.length>8)cp.appendChild(el('p','pend-m','Y '+plural(P.length-8,'aviso más','avisos más')+'.'));
     ex.appendChild(cp);
+    ex.appendChild(tarjetaAnalisis());
     var k=el('div','kpis');
     function kpi(t,v,s,ir){var b=el('button','kpi');b.type='button';b.appendChild(el('small',null,t));b.appendChild(el('b',null,v));b.appendChild(el('span',null,s));b.onclick=function(){vista=ir;render();window.scrollTo(0,0)};k.appendChild(b)}
     kpi('Animales registrados',nAn,'Inventario del hato','animales');
