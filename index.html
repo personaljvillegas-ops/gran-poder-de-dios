@@ -247,6 +247,16 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:no-preference){.tile,.chip,.btn,.fab,.row,.del,.tabs button,.kpi,.acceso,.btn-resp{transition:transform .08s}.tile:active,.chip:active,.btn:active,.fab:active,.row:active,.kpi:active,.acceso:active,.btn-resp:active{transform:scale(.98)}}
 
+/* ---- Cargas de leche ---- */
+.cargas{display:flex;flex-direction:column;gap:8px}
+.carga{display:grid;grid-template-columns:1fr 110px auto;gap:8px;align-items:center}
+.carga input{min-width:0}
+.carga .x{min-height:44px;width:44px;padding:0;border-radius:12px}
+.resumen-carga{margin:0;font-size:.9rem;font-weight:600}
+.resumen-carga.mal{color:var(--warn)}
+.dest-fila{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.dest-fila:first-of-type{border-top:0}
+.dest-fila b{font-variant-numeric:tabular-nums;white-space:nowrap}
 /* ---- Análisis del sistema ---- */
 .preg{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .preg .btn{min-height:40px;font-size:.9rem;padding:0 14px}
@@ -1134,6 +1144,7 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
       c.appendChild(el('span','d',x.n));bars.appendChild(c);
     });
     gr.appendChild(bars);ex.appendChild(gr);
+    var td=tarjetaDestinos();if(td)ex.appendChild(td);
     var lista=leche.slice().sort(function(a,b){return a.fecha<b.fecha?1:-1});
     var box=$('lista');
     if(!lista.length){vacio(!cargado?'Cargando…':'Todavía no hay litros anotados. Toca «Anotar leche de hoy».');return}
@@ -1141,11 +1152,34 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
       var b=el('button','leche-item');b.type='button';b.onclick=function(){abrirLeche(r)};
       var f=el('span','f',corta(r.fecha));
       if(r.vacas>0)f.appendChild(el('small',null,plural(r.vacas,'vaca ordeñada','vacas ordeñadas')+' · '+fmtL(r.litros/r.vacas)+' L por vaca'));
+      if((r.cargas||[]).length)f.appendChild(el('small',null,textoCargas(r)));
       if(r.nota)f.appendChild(el('small',null,r.nota));b.appendChild(f);
       b.appendChild(el('span','l',fmtL(r.litros)+' L'));
       box.appendChild(itemConPapelera(b,'Eliminar el registro del '+bonita(r.fecha),function(){pedirEliminar('leche',r,'¿Eliminar el registro del '+bonita(r.fecha)+'?',fmtL(r.litros)+' L del '+bonita(r.fecha))}));
     });
     if(lista.length>limiteLeche){var m=el('button','link','Mostrar más días');m.type='button';m.onclick=function(){limiteLeche+=30;render()};box.appendChild(m)}
+  }
+
+  /* ---- LECHE: cargas por destino (Socopó, Curbatí…) ---- */
+  var DESTINOS_BASE=['Socopó','Curbatí'];
+  function claveDest(t){return String(t||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
+  function destinosConocidos(){
+    var v=[],vistos={};
+    DESTINOS_BASE.forEach(function(d){vistos[claveDest(d)]=1;v.push(d)});
+    leche.forEach(function(r){(r.cargas||[]).forEach(function(c){var k=claveDest(c.destino);if(k&&!vistos[k]){vistos[k]=1;v.push(c.destino)}})});
+    return v;
+  }
+  function sumaCargas(r){return (r.cargas||[]).reduce(function(s,c){return s+(Number(c.litros)||0)},0)}
+  function textoCargas(r){return (r.cargas||[]).map(function(c){return c.destino+' '+fmtL(c.litros)+' L'}).join(' · ')}
+  function tarjetaDestinos(){
+    var pref=hoy().slice(0,7),tot={},nom={},cnt=0,sum=0;
+    leche.forEach(function(r){if(String(r.fecha).indexOf(pref)!==0)return;(r.cargas||[]).forEach(function(c){var k=claveDest(c.destino);if(!k)return;if(!nom[k])nom[k]=c.destino;tot[k]=(tot[k]||0)+(Number(c.litros)||0);sum+=Number(c.litros)||0;cnt++})});
+    if(!cnt)return null;
+    var cp=el('section','card');var hp=el('div','card-h');hp.appendChild(el('h3',null,'Este mes por destino'));hp.appendChild(el('span','hint',fmtL(sum)+' L en '+plural(cnt,'carga','cargas')));cp.appendChild(hp);
+    Object.keys(tot).sort(function(a,b){return tot[b]-tot[a]}).forEach(function(k){
+      var f=el('div','dest-fila');f.appendChild(el('span',null,nom[k]));f.appendChild(el('b',null,fmtL(tot[k])+' L ('+Math.round(tot[k]/sum*100)+'%)'));cp.appendChild(f);
+    });
+    return cp;
   }
   /* Hoy si aún no tiene litros; si ya los tiene, el día reciente más cercano que falte. */
   function fechaSugerida(){
@@ -1155,7 +1189,7 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
   }
   function abrirLeche(r){
     var existente=r||null;
-    var d=existente?JSON.parse(JSON.stringify(existente)):{id:null,fecha:fechaSugerida(),litros:'',nota:''};
+    var d=existente?JSON.parse(JSON.stringify(existente)):{id:null,fecha:fechaSugerida(),litros:'',nota:'',cargas:[]};
     var idOriginal=existente?existente.id:null;
     var sh=hoja();
     sh.appendChild(el('h2',null,existente?'Leche del '+bonita(d.fecha):'Leche del día'));
@@ -1170,6 +1204,42 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
       porV.hidden=!(li>=0&&nv>0);if(!porV.hidden)porV.textContent='Promedio: '+fmtL(li/nv)+' litros por vaca.';
     }
     l.oninput=pintaPorVaca;v.oninput=pintaPorVaca;pintaPorVaca();
+    sh.appendChild(el('label',null,'Cargas: a dónde se llevó la leche (opcional)'));
+    var dl=el('datalist');dl.id='l-destinos';destinosConocidos().forEach(function(x){var o=el('option');o.value=x;dl.appendChild(o)});sh.appendChild(dl);
+    var filas=(d.cargas||[]).map(function(c){return {destino:c.destino,litros:String(c.litros).replace('.',',')}});
+    var cw=el('div','cargas');sh.appendChild(cw);
+    var rc=el('p','resumen-carga');sh.appendChild(rc);
+    function numCarga(t){var n=parseFloat(String(t).trim().replace(',','.'));return isFinite(n)?n:NaN}
+    function pintaResumenCarga(){
+      var sm=0,hay=false;filas.forEach(function(f){var n=numCarga(f.litros);if(n>0){sm+=n;hay=true}});
+      rc.hidden=!hay;rc.className='resumen-carga';if(!hay)return;
+      var tot=numCarga(l.value);
+      if(!(tot>=0))rc.textContent='Las cargas suman '+fmtL(sm)+' L. Si dejas el total vacío, se usa esa suma.';
+      else if(sm>tot+0.001){rc.textContent='Las cargas suman '+fmtL(sm)+' L, más que el total ('+fmtL(tot)+' L).';rc.className='resumen-carga mal'}
+      else if(Math.abs(sm-tot)<0.001)rc.textContent='Las cargas suman '+fmtL(sm)+' L. Todo repartido.';
+      else rc.textContent='Repartido: '+fmtL(sm)+' L de '+fmtL(tot)+' L. Sin asignar: '+fmtL(tot-sm)+' L.';
+    }
+    function pintaFilas(){
+      cw.textContent='';
+      filas.forEach(function(f,i){
+        var r=el('div','carga');
+        var di=el('input');di.setAttribute('list','l-destinos');di.placeholder='Destino (Socopó…)';di.value=f.destino;di.autocomplete='off';di.setAttribute('aria-label','Destino de la carga '+(i+1));di.oninput=function(){f.destino=di.value};
+        var li=el('input');li.setAttribute('inputmode','decimal');li.placeholder='Litros';li.value=f.litros;li.autocomplete='off';li.setAttribute('aria-label','Litros de la carga '+(i+1));li.oninput=function(){f.litros=li.value;pintaResumenCarga()};
+        var x=el('button','btn x','✕');x.type='button';x.setAttribute('aria-label','Quitar esta carga');x.onclick=function(){filas.splice(i,1);pintaFilas()};
+        r.appendChild(di);r.appendChild(li);r.appendChild(x);cw.appendChild(r);
+      });
+      pintaResumenCarga();
+    }
+    var ac_=el('button','btn','+ Agregar carga');ac_.type='button';
+    ac_.onclick=function(){
+      var usados={};filas.forEach(function(f){usados[claveDest(f.destino)]=1});
+      var sug=destinosConocidos().filter(function(x){return !usados[claveDest(x)]})[0]||'';
+      filas.push({destino:sug,litros:''});pintaFilas();
+      var ins=cw.querySelectorAll('.carga input');if(ins.length)ins[ins.length-1].focus();
+    };
+    sh.appendChild(ac_);
+    pintaFilas();l.addEventListener('input',pintaResumenCarga);
+    sh.addEventListener('input',function(){var m=sh.querySelector('.note.err');if(m)m.hidden=true});
     var aviso1=el('p','txt');sh.appendChild(aviso1);
     function pintaAviso(){
       var o=leche.filter(function(x){return x.fecha===f.value&&x.id!==idOriginal})[0];
@@ -1183,11 +1253,20 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
     b.gu.onclick=function(){
       if(!aFecha(f.value)){mostrar(msg,'Elige la fecha.');return}
       if(f.value>hoy()){mostrar(msg,'La fecha no puede ser futura.');return}
-      var lit=parseFloat(String(l.value).trim().replace(',','.'));
+      var cargas=[],sc=0;
+      for(var i=0;i<filas.length;i++){
+        var fi=filas[i],dn=String(fi.destino||'').trim(),ln=numCarga(fi.litros),vacia=!dn&&String(fi.litros).trim()==='';
+        if(vacia)continue;
+        if(!dn){mostrar(msg,'Escribe el destino de la carga '+(i+1)+'.');return}
+        if(!(ln>0)){mostrar(msg,'Escribe los litros de la carga a '+dn+', por ejemplo 150.');return}
+        cargas.push({destino:dn.slice(0,40),litros:Math.round(ln*100)/100});sc+=ln;
+      }
+      var lit=String(l.value).trim()===''&&cargas.length?Math.round(sc*100)/100:parseFloat(String(l.value).trim().replace(',','.'));
       if(!(lit>=0)||!isFinite(lit)){mostrar(msg,'Escribe los litros, por ejemplo 245 o 245,5.');return}
+      if(sc>lit+0.001){mostrar(msg,'Las cargas suman '+fmtL(sc)+' L, más que el total del día ('+fmtL(lit)+' L). Corrige alguno de los dos.');return}
       var nvac=String(v.value).trim()===''?0:parseInt(v.value,10);
       if(!(nvac>=0)||!isFinite(nvac)||String(v.value).trim().replace(/\d/g,'')!==''){mostrar(msg,'Las vacas ordeñadas deben ser un número entero, por ejemplo 80. Déjalo vacío si no lo sabes.');return}
-      var cuerpo={id:f.value,fecha:f.value,litros:Math.round(lit*100)/100,vacas:nvac>0?nvac:'',nota:n.value.trim(),actualizado:new Date().toISOString()};
+      var cuerpo={id:f.value,fecha:f.value,litros:Math.round(lit*100)/100,vacas:nvac>0?nvac:'',cargas:cargas,nota:n.value.trim(),actualizado:new Date().toISOString()};
       b.gu.disabled=true;
       store.guardar('leche',cuerpo).then(function(){return idOriginal&&idOriginal!==cuerpo.id?store.borrar('leche',idOriginal):null}).then(function(){cerrar();return recargar()},function(){b.gu.disabled=false;mostrar(msg,'No se pudo guardar. Intenta de nuevo.')});
     };
@@ -2028,7 +2107,8 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
       });
       var le=(ll||[]).filter(function(r){return r&&aFecha(r.fecha)&&isFinite(parseFloat(r.litros))&&parseFloat(r.litros)>=0}).map(function(r){
         var vq=parseInt(r.vacas,10);
-        return {id:r.fecha,fecha:r.fecha,litros:parseFloat(r.litros),vacas:vq>0?vq:'',nota:txt(r.nota),actualizado:txt(r.actualizado)};
+        var cg=(Array.isArray(r.cargas)?r.cargas:[]).filter(function(c){return c&&txt(c.destino).trim()&&parseFloat(c.litros)>0}).slice(0,20).map(function(c){return {destino:txt(c.destino).trim().slice(0,40),litros:parseFloat(c.litros)}});
+        return {id:r.fecha,fecha:r.fecha,litros:parseFloat(r.litros),vacas:vq>0?vq:'',cargas:cg,nota:txt(r.nota),actualizado:txt(r.actualizado)};
       });
       var sa=(ls||[]).filter(function(c){return c&&typeof c==='object'&&txt(c.descripcion).trim()}).map(function(c){
         return {id:typeof c.id==='string'&&c.id?c.id:nuevoId(),animalId:txt(c.animalId),etiqueta:txt(c.etiqueta),problema:c.problema==='enfermedad'?'enfermedad':'herida',descripcion:txt(c.descripcion),inicio:fechaOk(c.inicio,hoy()),estado:c.estado==='recuperado'?'recuperado':'activo',resuelto:fechaOk(c.resuelto,''),notas:txt(c.notas),actualizado:txt(c.actualizado)};
