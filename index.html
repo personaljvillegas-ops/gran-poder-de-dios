@@ -250,6 +250,11 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
 /* ---- Censo ---- */
 .delta{font-weight:700;font-variant-numeric:tabular-nums;margin-left:6px;font-size:.85rem}
 .delta.up{color:var(--ok,#2f7d4a)}.delta.down{color:var(--warn)}.delta.eq{color:var(--muted)}
+.cat{display:flex;flex-direction:column;gap:6px;padding-bottom:4px}
+.cdet{display:flex;flex-direction:column;gap:6px;background:var(--surface);border:1px solid var(--line);padding:10px;border-radius:12px}
+.cdet small{color:var(--muted);font-weight:600}
+.mini{align-self:flex-start;background:none;border:0;color:var(--link);font:700 .88rem var(--f-body);padding:6px 2px;min-height:36px;cursor:pointer;text-decoration:underline}
+.falta{color:var(--warn);font-weight:700}
 /* ---- Cargas de leche ---- */
 .cargas{display:flex;flex-direction:column;gap:8px}
 .carga{display:grid;grid-template-columns:1fr 110px auto;gap:8px;align-items:center}
@@ -685,6 +690,8 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
     }
     if(censo.length){var uc=censosOrden()[0],dc=dias(aFecha(uc.fecha),h);
       if(dc>=2)R.push({k:'dato',ic:'vaca',cls:'vaca',t:'Hace '+plural(dc,'día','días')+' del último censo',s:'Último conteo: '+plural(totalCenso(uc),'animal','animales')+'.',fn:function(){abrirCenso(null)}})}
+    if(censo.length){var u2=censosOrden()[0],fl=faltantesDe(u2);
+      if(fl.length&&dias(aFecha(u2.fecha),h)<=7)R.push({k:'aviso',ic:'vaca',cls:'herida',t:plural(fl.length,'animal faltó','animales faltaron')+' en el último censo',s:'N.º '+fl.slice(0,6).map(function(x){return x.n}).join(', ')+(fl.length>6?' y '+(fl.length-6)+' más':'')+'. Revisa si siguen en la finca.',fn:function(){vista='censo';render()}})}
     var ab=vacasAbiertas(100);
     if(ab.length)R.push({k:'aviso',ic:'vaca',cls:'vaca',t:plural(ab.length,'vaca lleva','vacas llevan')+' más de 100 días sin preñarse',s:nombresCortos(ab.map(function(x){return x.a}),3)+'. Puede ser buen momento de revisar celo y servicio.',fn:function(){vista='animales';render()}});
     var pp=partosProximos(60);
@@ -1930,6 +1937,10 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
     var e=el('span','delta '+(n>0?'up':n<0?'down':'eq'),n>0?'+'+n:n<0?'−'+(-n):'=');return e;
   }
   function deltaComun(c,p){var t=0;(c.grupos||[]).forEach(function(g){var a=cantEn(p,claveDest(g.nombre));if(a!=null)t+=g.cantidad-a});return t}
+  function parseNums(t){var o=[],v={};String(t||'').split(/[\s,;]+/).forEach(function(x){x=x.trim();if(!x)return;var k=x.toLowerCase();if(!v[k]&&o.length<300){v[k]=1;o.push(x.slice(0,12))}});return o}
+  function buscaAnimal(n){var k=String(n).toLowerCase();return activos().filter(function(a){return !esAve(a)&&String(a.numero).toLowerCase()===k})[0]||null}
+  function faltantesDe(c){var o=[];(c.grupos||[]).forEach(function(g){(g.faltaron||[]).forEach(function(n){o.push({n:n,cat:g.nombre})})});return o}
+  function rachaFalta(num){var L=censosOrden(),r=0;for(var i=0;i<L.length;i++){var f=faltantesDe(L[i]).some(function(x){return x.n.toLowerCase()===num.toLowerCase()});if(f)r++;else break}return r}
   function censoOrdeno(){
     var L=censosOrden();
     for(var i=0;i<L.length;i++){var gs=L[i].grupos||[];for(var j=0;j<gs.length;j++)if(claveDest(gs[j].nombre).indexOf('ordeno')>=0&&gs[j].cantidad>0)return {n:gs[j].cantidad,f:L[i].fecha}}
@@ -1945,6 +1956,19 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
     stat('Censos',String(L.length),'guardados');
     ex.appendChild(st);
     if(!u){vacio(!cargado?'Cargando…':'Todavía no hay censos. Toca «Hacer censo de hoy» para contar los animales por categoría: vacas en ordeño, secas, novillas, mautas, mautes y más.');return}
+    var fu=faltantesDe(u);
+    if(fu.length){
+      var cf=el('section','card');var hf=el('div','card-h');hf.appendChild(el('h3',null,'Faltaron en este censo'));hf.appendChild(el('span','hint',plural(fu.length,'animal','animales')));cf.appendChild(hf);
+      fu.forEach(function(x){
+        var an=buscaAnimal(x.n),ra=rachaFalta(x.n);
+        var r=el(an?'button':'div','ev'+(an?'':' fijo'));if(an){r.type='button';r.onclick=function(){abrir(an)}}
+        var i2=el('span','bub s-herida');i2.innerHTML=ICON.herida||'';r.appendChild(i2);
+        var tx=el('span','tx');tx.appendChild(el('b',null,'N.º '+x.n+(an&&an.nombre?' · '+an.nombre:'')));
+        tx.appendChild(el('small',null,x.cat+(ra>1?' · lleva '+ra+' censos seguidos sin aparecer':'')+(an?'':' · no está en Animales')));
+        r.appendChild(tx);r.appendChild(el('span','pill '+(ra>1?'s-herida':'s-maute'),ra>1?'Sigue faltando':'Faltó'));cf.appendChild(r);
+      });
+      ex.appendChild(cf);
+    }
     var cp=el('section','card');var hp=el('div','card-h');hp.appendChild(el('h3',null,'Censo del '+bonita(u.fecha)));hp.appendChild(el('span','hint',plural(totalCenso(u),'animal','animales')));cp.appendChild(hp);
     (u.grupos||[]).forEach(function(g){
       var f=el('div','dest-fila');f.appendChild(el('span',null,g.nombre));
@@ -1952,6 +1976,8 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
       var ant=pv?cantEn(pv,claveDest(g.nombre)):null;
       if(ant!=null)b.appendChild(deltaEl(g.cantidad-ant));
       f.appendChild(b);cp.appendChild(f);
+      if((g.numeros||[]).length)cp.appendChild(el('p','pend-m','N.º '+g.numeros.slice(0,40).join(', ')+(g.numeros.length>40?' y '+(g.numeros.length-40)+' más':'')));
+      if((g.faltaron||[]).length)cp.appendChild(el('p','pend-m falta','Faltaron: '+g.faltaron.join(', ')));
     });
     var tf=el('div','dest-fila');tf.appendChild(el('b',null,'Total'));var tb=el('b',null,String(totalCenso(u)));if(pv)tb.appendChild(deltaEl(deltaComun(u,pv)));tf.appendChild(tb);cp.appendChild(tf);
     if(pv)cp.appendChild(el('p','pend-m','Los cambios (+/−) se comparan con el censo del '+bonita(pv.fecha)+', solo en las categorías contadas en los dos.'));
@@ -1963,6 +1989,7 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
       w.appendChild(el('b',null,plural(totalCenso(c),'animal','animales')));
       var res=(c.grupos||[]).filter(function(g){return g.cantidad>0}).slice(0,4).map(function(g){return g.nombre+' '+g.cantidad}).join(' · ');
       if(res)w.appendChild(el('small',null,res));
+      var nf=faltantesDe(c).length;if(nf)w.appendChild(el('small','falta',plural(nf,'faltó','faltaron')));
       r.appendChild(w);
       var nx=L[i+1];
       if(nx){var dd=deltaComun(c,nx);r.appendChild(el('span','pill '+(dd>0?'s-vaca':dd<0?'s-herida':'s-caballo'),dd>0?'+'+dd:dd<0?'−'+(-dd):'Igual'))}
@@ -1979,33 +2006,49 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
     var f=entrada('c-fecha',d.fecha);f.type='date';sh.appendChild(campo('Fecha',f));
     sh.appendChild(el('p','txt','Cuenta los animales de cada categoría. Si una categoría no la contaste hoy, déjala vacía.'));
     var filas;
-    if(ex)filas=(d.grupos||[]).map(function(g){return {nombre:g.nombre,cantidad:String(g.cantidad)}});
+    if(ex)filas=(d.grupos||[]).map(function(g){return {nombre:g.nombre,cantidad:String(g.cantidad),numeros:(g.numeros||[]).join(', '),faltaron:(g.faltaron||[]).join(', '),auto:false,abierto:false}});
     else{
       var nombres=previo?(previo.grupos||[]).map(function(g){return g.nombre}):CENSO_BASE;
-      filas=nombres.map(function(n){return {nombre:n,cantidad:''}});
+      filas=nombres.map(function(n){return {nombre:n,cantidad:'',numeros:'',faltaron:'',auto:false,abierto:false}});
     }
     var cw=el('div','cargas');sh.appendChild(cw);
     var tot=el('p','resumen-carga');sh.appendChild(tot);
     function pintaTotal(){
-      var t=0,n=0;filas.forEach(function(x){var q=parseInt(x.cantidad,10);if(q>=0&&String(x.cantidad).trim()!==''){t+=q;n++}});
-      tot.textContent=n?'Total contado: '+plural(t,'animal','animales')+' en '+plural(n,'categoría','categorías')+'.':'';tot.hidden=!n;
+      var t=0,n=0,fl=0;filas.forEach(function(x){var q=parseInt(x.cantidad,10);if(q>=0&&String(x.cantidad).trim()!==''){t+=q;n++}fl+=parseNums(x.faltaron).length});
+      tot.textContent=n||fl?(n?'Total contado: '+plural(t,'animal','animales')+' en '+plural(n,'categoría','categorías')+'.':'')+(fl?' Faltaron: '+fl+'.':''):'';tot.hidden=!(n||fl);
     }
     function pintaFilas(){
       cw.textContent='';
       filas.forEach(function(x,i){
+        var bl=el('div','cat');
         var r=el('div','carga');
         var ni=el('input');ni.value=x.nombre;ni.placeholder='Categoría';ni.autocomplete='off';ni.setAttribute('aria-label','Categoría '+(i+1));ni.oninput=function(){x.nombre=ni.value};
         var ci=el('input');ci.setAttribute('inputmode','numeric');ci.autocomplete='off';ci.value=x.cantidad;ci.setAttribute('aria-label','Cantidad de '+(x.nombre||'categoría '+(i+1)));
         var ant=previo?cantEn(previo,claveDest(x.nombre)):null;ci.placeholder=ant!=null?'antes '+ant:'Cantidad';
-        ci.oninput=function(){x.cantidad=ci.value;pintaTotal()};
+        ci.oninput=function(){x.cantidad=ci.value;x.auto=false;pintaTotal()};
         var q=el('button','btn x','✕');q.type='button';q.setAttribute('aria-label','Quitar '+(x.nombre||'categoría'));q.onclick=function(){filas.splice(i,1);pintaFilas()};
-        r.appendChild(ni);r.appendChild(ci);r.appendChild(q);cw.appendChild(r);
+        r.appendChild(ni);r.appendChild(ci);r.appendChild(q);bl.appendChild(r);
+        var hay=String(x.numeros).trim()||String(x.faltaron).trim();
+        var tg=el('button','mini',x.abierto?'Ocultar números y faltantes':(hay?'Números y faltantes ✓':'+ Números y faltantes'));tg.type='button';
+        tg.onclick=function(){x.abierto=!x.abierto;pintaFilas()};bl.appendChild(tg);
+        if(x.abierto){
+          var dt=el('div','cdet');
+          dt.appendChild(el('small',null,'Números de los animales que contaste (separados por coma)'));
+          var nu=el('input');nu.value=x.numeros;nu.placeholder='Ej. 12, 45, 78';nu.autocomplete='off';nu.setAttribute('aria-label','Números de '+x.nombre);
+          nu.oninput=function(){x.numeros=nu.value;var T=parseNums(nu.value);if(T.length&&(x.auto||String(x.cantidad).trim()==='')){x.cantidad=String(T.length);x.auto=true;ci.value=x.cantidad}pintaTotal()};
+          dt.appendChild(nu);
+          dt.appendChild(el('small',null,'Faltaron: debían estar y no aparecieron (no se suman al conteo)'));
+          var fa=el('input');fa.value=x.faltaron;fa.placeholder='Ej. 33, 61';fa.autocomplete='off';fa.setAttribute('aria-label','Faltaron de '+x.nombre);
+          fa.oninput=function(){x.faltaron=fa.value;pintaTotal()};dt.appendChild(fa);
+          bl.appendChild(dt);
+        }
+        cw.appendChild(bl);
       });
       pintaTotal();
     }
     pintaFilas();
     var ag=el('button','btn','+ Agregar categoría');ag.type='button';
-    ag.onclick=function(){filas.push({nombre:'',cantidad:''});pintaFilas();var ins=cw.querySelectorAll('.carga input');if(ins.length>1)ins[ins.length-2].focus()};
+    ag.onclick=function(){filas.push({nombre:'',cantidad:'',numeros:'',faltaron:'',auto:false,abierto:false});pintaFilas();var ins=cw.querySelectorAll('.carga input');if(ins.length>1)ins[ins.length-2].focus()};
     sh.appendChild(ag);
     var n=entrada('c-nota',d.nota||'');n.placeholder='Opcional';sh.appendChild(campo('Nota',n));
     var msg=msgEl(sh);
@@ -2016,13 +2059,16 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
       if(!aFecha(f.value)){mostrar(msg,'Escribe la fecha del censo.');return}
       var G=[],vistos={};
       for(var i=0;i<filas.length;i++){
-        var x=filas[i],nm=String(x.nombre||'').trim(),cs=String(x.cantidad).trim();
-        if(!nm&&cs==='')continue;
-        if(!nm){mostrar(msg,'Escribe el nombre de la categoría que tiene '+cs+'.');return}
-        if(cs==='')continue;
+        var x=filas[i],nm=String(x.nombre||'').trim(),cs=String(x.cantidad).trim(),nu=parseNums(x.numeros),fa=parseNums(x.faltaron);
+        if(!nm&&cs===''&&!nu.length&&!fa.length)continue;
+        if(!nm){mostrar(msg,'Escribe el nombre de la categoría que tiene '+(cs||'esos números')+'.');return}
+        if(cs===''){if(nu.length)cs=String(nu.length);else if(fa.length)cs='0';else continue}
         if(!/^\d+$/.test(cs)){mostrar(msg,'La cantidad de «'+nm+'» debe ser un número entero, por ejemplo 25.');return}
+        if(nu.length>parseInt(cs,10)){mostrar(msg,'En «'+nm+'» anotaste '+nu.length+' números pero la cantidad es '+cs+'. Corrige uno de los dos.');return}
+        var low=nu.map(function(t){return t.toLowerCase()}),dup=fa.filter(function(t){return low.indexOf(t.toLowerCase())>=0})[0];
+        if(dup){mostrar(msg,'El N.º '+dup+' está en «'+nm+'» como contado y como faltante. Deja solo uno.');return}
         var k=claveDest(nm);if(vistos[k]){mostrar(msg,'La categoría «'+nm+'» está repetida. Súmalas en una sola fila.');return}
-        vistos[k]=1;G.push({nombre:nm.slice(0,40),cantidad:parseInt(cs,10)});
+        vistos[k]=1;G.push({nombre:nm.slice(0,40),cantidad:parseInt(cs,10),numeros:nu,faltaron:fa});
       }
       if(!G.length){mostrar(msg,'Anota al menos una categoría con su cantidad.');return}
       if(f.value!==idOriginal&&censo.some(function(r){return r.id===f.value})){mostrar(msg,'Ya hay un censo de esa fecha. Ábrelo desde la lista para corregirlo.');return}
@@ -2243,7 +2289,7 @@ label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;font-weight:70
       });
       var ce=(lce||[]).filter(function(q){return q&&typeof q==='object'&&aFecha(q.fecha)&&Array.isArray(q.grupos)}).map(function(q){
         var vs={};
-        var gs=q.grupos.filter(function(g){return g&&txt(g.nombre).trim()&&parseInt(g.cantidad,10)>=0}).map(function(g){return {nombre:txt(g.nombre).trim().slice(0,40),cantidad:parseInt(g.cantidad,10)}}).filter(function(g){var k=claveDest(g.nombre);if(vs[k])return false;vs[k]=1;return true}).slice(0,40);
+        var gs=q.grupos.filter(function(g){return g&&txt(g.nombre).trim()&&parseInt(g.cantidad,10)>=0}).map(function(g){function nl(a){return Array.isArray(a)?a.map(function(t){return txt(t).trim().slice(0,12)}).filter(Boolean).slice(0,300):[]}return {nombre:txt(g.nombre).trim().slice(0,40),cantidad:parseInt(g.cantidad,10),numeros:nl(g.numeros),faltaron:nl(g.faltaron)}}).filter(function(g){var k=claveDest(g.nombre);if(vs[k])return false;vs[k]=1;return true}).slice(0,40);
         return {id:q.fecha,fecha:q.fecha,grupos:gs,nota:txt(q.nota),actualizado:txt(q.actualizado)};
       }).filter(function(q){return q.grupos.length});
       var po=(lpo||[]).filter(function(q){return q&&typeof q==='object'&&txt(q.nombre).trim()}).map(function(q){
